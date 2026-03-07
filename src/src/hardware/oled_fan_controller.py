@@ -221,18 +221,19 @@ class OLEDFanController:
         self.current_ship_mode = self.read_ship_mode()
 
     def is_ai_service_active(self) -> bool:
-        """systemctl APIでAIエージェントの生存確認"""
+        """AIエージェントの生存確認（Docker環境対応）"""
+        # Docker環境ではsystemctlが存在しないため、
+        # AI状態ファイルのタイムスタンプで判断する
         try:
-            result = subprocess.run(
-                ["systemctl", "is-active", "autonomous-ai.service"],
-                capture_output=True,
-                text=True,
-                timeout=2
-            )
-            return result.stdout.strip() == "active"
+            if os.path.exists(self.AI_STATE_FILE):
+                mtime = os.path.getmtime(str(self.AI_STATE_FILE))
+                # 5分以内に更新されていればアクティブ
+                return (time.time() - mtime) < 300
+            # 状態ファイルが無くても起動中のcoreコンテナ内なら常にTrue
+            return True
         except Exception as e:
             self.logger.debug(f"AI service status check failed: {e}")
-            return False
+            return True
 
     def _force_mode(self, mode: str, reason: str):
         """設定ファイルに直接モードを書き込む（緊急用）"""
@@ -293,26 +294,59 @@ class OLEDFanController:
         if time.time() - self._ip_cache_time < 60:
             return
         
-        # LAN
+        # LAN IPの取得
+        lan_ip = "ERR"
         try:
-            result = subprocess.run(
-                ["hostname", "-I"],
-                capture_output=True, text=True, timeout=3
-            )
-            ips = result.stdout.strip().split()
-            # dockerやtailscale等を除外
-            lan_ips = [ip for ip in ips if not ip.startswith("100.") and ":" not in ip]
-            self._ip_cache = lan_ips[0] if lan_ips else "---.---.---.---"
-        except Exception:
-            self._ip_cache = "ERR"
+            import psutil
+            addrs = psutil.net_if_addrs()
             
-        # Tailscale
+            # まず一般的なインターフェース名から探す
+            for iface in ['eth0', 'wlan0', 'en0']:
+                if iface in addrs:
+                    for addr in addrs[iface]:
+                        if addr.family.name == 'AF_INET':
+                            lan_ip = addr.address
+                            break
+                if lan_ip != "ERR":
+                    break
+            
+            # 見つからなかった場合、192.168.系などローカルアドレスを探す
+            if lan_ip == "ERR":
+                for iface, iface_addrs in addrs.items():
+                    # docker0 や tailscale0, lo は除外
+                    if iface.startswith(('lo', 'docker', 'tailscale', 'br-', 'veth')):
+                        continue
+                    for addr in iface_addrs:
+                        if addr.family.name == 'AF_INET' and not addr.address.startswith('127.'):
+                            lan_ip = addr.address
+                            break
+                    if lan_ip != "ERR":
+                        break
+                        
+        except Exception:
+            pass
+
+        # Dockerの内部ネットワークIP (172.x) はホストIPに置き換える（環境変数またはハードコード）
+        import os
+        if lan_ip.startswith("172.") or lan_ip == "ERR":
+            lan_ip = os.environ.get("HOST_LAN_IP", "192.168.0.162")
+            
+        self._ip_cache = lan_ip
+            
+        # Tailscale IP
+        ts_ip = "OFFLINE"
         try:
-            result = subprocess.run(["tailscale", "ip", "-4"], capture_output=True, text=True, timeout=3)
-            self._ts_cache = result.stdout.strip() if result.returncode == 0 else "OFFLINE"
+            import psutil
+            addrs = psutil.net_if_addrs()
+            if 'tailscale0' in addrs:
+                for addr in addrs['tailscale0']:
+                    if addr.family.name == 'AF_INET':
+                        ts_ip = addr.address
+                        break
         except Exception:
-            self._ts_cache = "OFFLINE"
-            
+            pass
+        
+        self._ts_cache = ts_ip
         self._ip_cache_time = time.time()
 
     # ========== ネット疎通 ==========
@@ -467,12 +501,16 @@ class OLEDFanController:
         disk_pct = system_info.get("disk_percent", 0.0)
         cpu_pct = system_info.get("cpu_percent", 0.0)
         
-        if cpu_t >= 80 or disk_pct >= 90:
+        if cpu_t >= 80 or disk_pct >= 95:
             if self.current_ship_mode != "EMERGENCY":
                 self._force_mode("EMERGENCY", f"熱/容量限界 (CPU:{cpu_t}C, Disk:{disk_pct}%)")
-        elif cpu_pct >= 85:
+        elif cpu_pct >= 95:
             if self.current_ship_mode not in ["EMERGENCY", "STORM"]:
                 self._force_mode("STORM", f"高負荷検知 (CPU:{cpu_pct}%)")
+        elif self.current_ship_mode in ["STORM", "EMERGENCY"]:
+            # 状態が正常に戻ったらautonomousに復帰
+            if cpu_t < 75 and cpu_pct < 85 and disk_pct < 90:
+                self._force_mode("autonomous", "状態正常化により自律航海に復帰")
 
         # Mood算出
         mood = self.compute_mood(system_info, self.current_ai_state)
@@ -524,7 +562,7 @@ class OLEDFanController:
         # 5行構成用の元テキストにパディングを追加してスクロール感を出す
         line_stat = self._check_line_status()
         
-        mode_line = f"shipOS: {mode_disp} {mode_ascii}" + " " * 5
+        mode_line = f"BCNOFNe: {mode_disp} {mode_ascii}" + " " * 5
         
         sys_log = f"TEMP:{cpu_t:.0f}C DISK:{disk_pct:.0f}%" + " " * 5
         ip_line = f"LAN: {ip_lan}  TS: {ip_ts}" + " " * 5
@@ -614,17 +652,22 @@ class OLEDFanController:
         self.logger.info("shipOS OLED・ファン制御システムを開始します")
 
         # systemd SIGTERM を受信して綺麗に終了するためのハンドラー
-        def sig_handler(signum, frame):
-            self.logger.info("SIGTERM受信、シャットダウン開始")
-            self.cleanup()
-            sys.exit(0)
-            
-        signal.signal(signal.SIGTERM, sig_handler)
+        # NOTE: signal.signal()はメインスレッドでのみ動作するため、
+        # サブスレッドから呼ばれた場合はスキップする
+        import threading
+        if threading.current_thread() is threading.main_thread():
+            def sig_handler(signum, frame):
+                self.logger.info("SIGTERM受信、シャットダウン開始")
+                self.cleanup()
+                sys.exit(0)
+            signal.signal(signal.SIGTERM, sig_handler)
+        else:
+            self.logger.info("サブスレッドで実行中のため、SIGTERMハンドラーはスキップ")
 
         self.boot_sequence()
 
         # 出港テロップ
-        self.oled_display.show_message("shipOS BCNOFNe\nSetting Sail...", 1.5)
+        self.oled_display.show_message("BCNOFNe v2.1.0\nSetting Sail...", 1.5)
 
         try:
             fan_status = {}

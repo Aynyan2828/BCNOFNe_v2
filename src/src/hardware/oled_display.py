@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-OLED表示ドライバ
+OLED表示ドライバ (luma.oled版)
 SSD1306 I2C OLEDの低レベル制御のみを担当
 
 責務:
-  - I2C / SSD1306 ハードウェア初期化
+  - I2C / SSD1306 ハードウェア初期化 (luma.oled経由)
   - テキスト描画（座標指定 / 行指定）
   - 画面クリア / 画面転送
   - フォント管理
@@ -19,19 +19,18 @@ import logging
 from typing import Optional, List
 
 try:
-    from board import SCL, SDA
-    import busio
+    from luma.core.interface.serial import i2c as luma_i2c
+    from luma.oled.device import ssd1306
     from PIL import Image, ImageDraw, ImageFont
-    import adafruit_ssd1306
     OLED_AVAILABLE = True
-except ImportError:
+except (ImportError, Exception) as e:
     OLED_AVAILABLE = False
 
 logger = logging.getLogger(__name__)
 
 
 class OLEDDisplay:
-    """SSD1306 OLEDディスプレイ 表示ドライバ"""
+    """SSD1306 OLEDディスプレイ 表示ドライバ (luma.oled版)"""
 
     # ハードウェア定数
     WIDTH = 128
@@ -43,15 +42,17 @@ class OLEDDisplay:
     DEFAULT_LINE_HEIGHT = 12   # 5行 × 12px = 60px（64px内に収まる）
     MAX_CHARS_PER_LINE = 21    # 10ptモノスペースで約21文字
 
-    def __init__(self, i2c_address: int = 0x3C):
+    def __init__(self, i2c_address: int = 0x3C, i2c_port: int = 1):
         """
         ドライバ初期化
 
         Args:
             i2c_address: I2Cアドレス（デフォルト 0x3C）
+            i2c_port: I2Cポート番号（デフォルト 1 = /dev/i2c-1）
         """
         self.I2C_ADDRESS = i2c_address
-        self.oled = None
+        self.i2c_port = i2c_port
+        self.device = None
         self.image = None
         self.draw = None
         self.font = None
@@ -63,14 +64,10 @@ class OLEDDisplay:
             logger.warning("OLEDライブラリ未インストール（開発環境モード）")
 
     def _init_hardware(self):
-        """I2C + SSD1306 ハードウェア初期化"""
+        """I2C + SSD1306 ハードウェア初期化 (luma.oled)"""
         try:
-            i2c = busio.I2C(SCL, SDA)
-            self.oled = adafruit_ssd1306.SSD1306_I2C(
-                self.WIDTH, self.HEIGHT, i2c, addr=self.I2C_ADDRESS
-            )
-            self.oled.fill(0)
-            self.oled.show()
+            serial = luma_i2c(port=self.i2c_port, address=self.I2C_ADDRESS)
+            self.device = ssd1306(serial, width=self.WIDTH, height=self.HEIGHT)
 
             # 描画バッファ
             self.image = Image.new("1", (self.WIDTH, self.HEIGHT))
@@ -79,11 +76,11 @@ class OLEDDisplay:
             # フォント
             self.font = self._load_font()
             self.available = True
-            logger.info("OLEDドライバ初期化完了")
+            logger.info("OLEDドライバ初期化完了 (luma.oled)")
 
         except Exception as e:
             logger.error(f"OLEDドライバ初期化エラー: {e}")
-            self.oled = None
+            self.device = None
             self.available = False
 
     def _load_font(self, size: int = 10):
@@ -111,14 +108,13 @@ class OLEDDisplay:
 
     def is_available(self) -> bool:
         """OLEDが利用可能か"""
-        return self.available and self.oled is not None
+        return self.available and self.device is not None
 
     def clear(self):
         """画面クリア（バッファ + 転送）"""
-        if self.oled:
+        if self.device:
             try:
-                self.oled.fill(0)
-                self.oled.show()
+                self.device.clear()
             except Exception as e:
                 logger.error(f"画面クリアエラー: {e}")
 
@@ -129,10 +125,9 @@ class OLEDDisplay:
 
     def flush(self):
         """描画バッファをOLEDに転送"""
-        if self.oled and self.image:
+        if self.device and self.image:
             try:
-                self.oled.image(self.image)
-                self.oled.show()
+                self.device.display(self.image)
             except Exception as e:
                 logger.error(f"OLED転送エラー: {e}")
 
@@ -177,7 +172,6 @@ class OLEDDisplay:
                 if not os.path.exists(image_path):
                     logger.warning(f"画像が見つかりません: {image_path}")
                     return
-                # Imageはトップレベルでimport済み
                 img = Image.open(image_path).convert("1")
                 if img.size != (self.WIDTH, self.HEIGHT):
                     img = img.resize((self.WIDTH, self.HEIGHT))

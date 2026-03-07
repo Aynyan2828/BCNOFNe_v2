@@ -15,15 +15,12 @@ import time
 import logging
 import socket
 import subprocess
-import signal
-import sys
 from dataclasses import dataclass
 from datetime import datetime, timezone, timedelta
 from typing import Optional, Dict, Any
 
 from fan_controller import FanController
 from oled_display import OLEDDisplay
-from config.paths import DATA_DIR, LOG_DIR, BASE_DIR, STATE_DIR, AI_STATE_FILE, SHIP_MODE_FILE, CACHE_DIR, NAS_DIR
 
 
 JST = timezone(timedelta(hours=9))
@@ -36,39 +33,25 @@ SHIP_MODE_DISPLAY = {
     "maintenance": "DOCK",    # ドック入り
     "power_save":  "ANCHOR",  # 停泊
     "safe":        "SOS",     # 救難信号
-    "BOOT":        "BOOT",
-    "STORM":       "STORM",
-    "EMERGENCY":   "EMERGNCY",
-    "SHUTDOWN":    "HALT",
 }
 
-SHIP_MODE_ASCII = {
-    "autonomous":  ">===>",
-    "user_first":  "[=]",
-    "maintenance": "{=}",
-    "power_save":  "---",
-    "safe":        "!!!",
-    "BOOT":        ".oOo.",
-    "STORM":       "~~~~~",
-    "EMERGENCY":   "!!!",
-    "SHUTDOWN":    "...",
+SHIP_MODE_EMOJI = {
+    "autonomous":  "⛵",
+    "user_first":  "🏠",
+    "maintenance": "🔧",
+    "power_save":  "🌙",
+    "safe":        "🆘",
 }
 
-# AI状態 → 顔文字
-AI_STATE_FACE = {
-    "idle":         "(-_-)",
-    "thinking":     "( ..)phi",
-    "active":       "(`-w-')",
-    "error":        "(x_x)",
+# AI状態 → 航海用語
+AI_STATE_DISPLAY = {
+    "Idle":          "WATCH",    # 見張り
+    "Planning":      "HELM",     # 操舵中
+    "Acting":        "ENGINE",   # 機関稼働
+    "Moving Files":  "CARGO",    # 積荷移動
+    "Error":         "ALARM",    # 警報
+    "Wait Approval": "SIGNAL",   # 信号待ち
 }
-
-def get_ai_face(state: str) -> str:
-    st = (state or "").lower()
-    if "error" in st: return AI_STATE_FACE["error"]
-    if "acting" in st or "planning" in st: return AI_STATE_FACE["active"]
-    if "listen" in st: return "(o_o)"
-    if "wait" in st: return "(-_-)zZ"
-    return AI_STATE_FACE["idle"]
 
 
 @dataclass
@@ -82,31 +65,30 @@ class Mood:
 class OLEDFanController:
     """shipOS OLED・ファン制御統合クラス"""
 
-    # AI状態・モード状態ファイル
-    AI_STATE_FILE = AI_STATE_FILE
-    SHIP_MODE_FILE = SHIP_MODE_FILE
+    # AI状態ファイル
+    AI_STATE_FILE = "/var/run/ai_state.json"
+
+    # shipOSモード状態ファイル
+    SHIP_MODE_FILE = "/home/pi/autonomous_ai_BCNOFNe_system/state/ship_mode.json"
 
     # 状態ログ
-    STATE_DIR = STATE_DIR
-    MOOD_LOG_PATH = STATE_DIR / "mood_log.jsonl"
-    LAST_TOUCH_PATH = STATE_DIR / "last_user_touch.txt"
-    LINE_STATUS_FILE = CACHE_DIR / "line_status.json"
+    STATE_DIR = "/home/pi/autonomous_ai_BCNOFNe_system/state"
+    MOOD_LOG_PATH = os.path.join(STATE_DIR, "mood_log.jsonl")
+    LAST_TOUCH_PATH = os.path.join(STATE_DIR, "last_user_touch.txt")
 
-    # 更新間隔 (環境変数 OLED_SCROLL_SPEED から取得、デフォルト 0.085秒 で以前より15%高速化)
-    OLED_UPDATE_INTERVAL = float(os.getenv("OLED_SCROLL_SPEED", "0.085"))
-    SYS_UPDATE_INTERVAL = 2.0
+    # 更新間隔
+    OLED_UPDATE_INTERVAL = 2.0
     FAN_UPDATE_INTERVAL = 5.0
     AI_STATE_CHECK_INTERVAL = 1.0
 
     def __init__(
         self,
-        log_dir: str = LOG_DIR,
+        log_dir: str = "/home/pi/autonomous_ai_BCNOFNe_system/logs",
         enable_fan_warnings: bool = True
     ):
         """初期化"""
         os.makedirs(log_dir, exist_ok=True)
-        STATE_DIR.mkdir(parents=True, exist_ok=True)
-        CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        os.makedirs(self.STATE_DIR, exist_ok=True)
 
         log_file = os.path.join(log_dir, "oled_fan.log")
 
@@ -127,26 +109,19 @@ class OLEDFanController:
 
         # タイマー
         self.last_oled_update = 0.0
-        self.last_sys_update = 0.0
         self.last_fan_update = 0.0
         self.last_ai_state_check = 0.0
 
         # AI状態キャッシュ
         self.current_ai_state = "Idle"
         self.current_ai_task = ""
-        self.current_voice_mode = "HYB"
 
         # shipOSモードキャッシュ
         self.current_ship_mode = "autonomous"
 
         # IP アドレスキャッシュ
         self._ip_cache = "..."
-        self._ts_cache = "OFFLINE"
         self._ip_cache_time = 0.0
-        self._ip_offset = 0
-
-        # System info cache
-        self._system_info_cache = {}
 
         # Mood
         self.current_mood: Optional[Mood] = None
@@ -192,7 +167,7 @@ class OLEDFanController:
             return {"state": "Idle", "task": "", "timestamp": ""}
         except Exception as e:
             self.logger.error(f"AI状態読み込みエラー: {e}")
-            return {"ai_status": "error", "goal": "Error reading state"}
+            return {"state": "Error", "task": "", "timestamp": ""}
 
     def read_ship_mode(self) -> str:
         """shipOSモードを読み込み"""
@@ -215,139 +190,27 @@ class OLEDFanController:
         self.last_ai_state_check = current_time
 
         ai_data = self.read_ai_state()
-        self.current_ai_state = ai_data.get("ai_status", "idle") or "idle"
-        self.current_ai_task = ai_data.get("goal", "") or ""
-        self.current_voice_mode = ai_data.get("voice_mode", "HYB") or "HYB"
+        self.current_ai_state = ai_data.get("state", "Idle") or "Idle"
+        self.current_ai_task = ai_data.get("task", "") or ""
         self.current_ship_mode = self.read_ship_mode()
 
-    def is_ai_service_active(self) -> bool:
-        """AIエージェントの生存確認（Docker環境対応）"""
-        # Docker環境ではsystemctlが存在しないため、
-        # AI状態ファイルのタイムスタンプで判断する
-        try:
-            if os.path.exists(self.AI_STATE_FILE):
-                mtime = os.path.getmtime(str(self.AI_STATE_FILE))
-                # 5分以内に更新されていればアクティブ
-                return (time.time() - mtime) < 300
-            # 状態ファイルが無くても起動中のcoreコンテナ内なら常にTrue
-            return True
-        except Exception as e:
-            self.logger.debug(f"AI service status check failed: {e}")
-            return True
+    # ========== IP取得 ==========
 
-    def _force_mode(self, mode: str, reason: str):
-        """設定ファイルに直接モードを書き込む（緊急用）"""
-        try:
-            self.current_ship_mode = mode
-            os.makedirs(os.path.dirname(self.SHIP_MODE_FILE), exist_ok=True)
-            with open(self.SHIP_MODE_FILE, "r", encoding="utf-8") as f:
-                state = json.load(f)
-            state["mode"] = mode
-            state["since"] = datetime.now().isoformat()
-            state["override"] = True
-            with open(self.SHIP_MODE_FILE, "w", encoding="utf-8") as f:
-                json.dump(state, f, ensure_ascii=False, indent=2)
-            self.logger.warning(f"強制モード移行: {mode} ({reason})")
-        except Exception as e:
-            self.logger.error(f"モード強制移行失敗: {e}")
-
-    def _check_line_status(self) -> str:
-        """LINEの送受信状態をチェックして文字列を返す"""
-        try:
-            if not os.path.exists(self.LINE_STATUS_FILE):
-                return ""
-            
-            with open(self.LINE_STATUS_FILE, "r", encoding="utf-8") as f:
-                data = json.load(f)
-            
-            # 定義されたTTL (デフォルト3秒) 以内のステータスのみ有効
-            ttl = float(os.getenv("LINE_STATUS_TTL", "3.0"))
-            ts = data.get("timestamp", 0.0)
-            if time.time() - ts <= ttl:
-                direction = data.get("direction", "")
-                if direction == "RX":
-                    return "LINE 受信中..."
-                elif direction == "TX":
-                    return "LINE 送信中..."
-        except Exception:
-            pass
-        return ""
-
-    # ========== システム状態 / IP取得 ==========
-
-    def get_system_info(self) -> dict:
-        info = {"cpu_temp": 0.0, "disk_percent": 0.0, "cpu_percent": 0.0, "mem_percent": 0.0}
-        try:
-            with open("/sys/class/thermal/thermal_zone0/temp", "r") as f:
-                info["cpu_temp"] = float(f.read().strip()) / 1000.0
-        except Exception: pass
-        try:
-            import psutil
-            info["disk_percent"] = psutil.disk_usage("/").percent
-            info["cpu_percent"] = psutil.cpu_percent()
-            info["mem_percent"] = psutil.virtual_memory().percent
-        except Exception: pass
-        return info
-
-    def _update_ips(self):
-        """IPアドレスを一括取得（60秒キャッシュ）"""
+    def _get_ip(self) -> str:
+        """IPアドレスを取得（60秒キャッシュ）"""
         if time.time() - self._ip_cache_time < 60:
-            return
-        
-        # LAN IPの取得
-        lan_ip = "ERR"
+            return self._ip_cache
         try:
-            import psutil
-            addrs = psutil.net_if_addrs()
-            
-            # まず一般的なインターフェース名から探す
-            for iface in ['eth0', 'wlan0', 'en0']:
-                if iface in addrs:
-                    for addr in addrs[iface]:
-                        if addr.family.name == 'AF_INET':
-                            lan_ip = addr.address
-                            break
-                if lan_ip != "ERR":
-                    break
-            
-            # 見つからなかった場合、192.168.系などローカルアドレスを探す
-            if lan_ip == "ERR":
-                for iface, iface_addrs in addrs.items():
-                    # docker0 や tailscale0, lo は除外
-                    if iface.startswith(('lo', 'docker', 'tailscale', 'br-', 'veth')):
-                        continue
-                    for addr in iface_addrs:
-                        if addr.family.name == 'AF_INET' and not addr.address.startswith('127.'):
-                            lan_ip = addr.address
-                            break
-                    if lan_ip != "ERR":
-                        break
-                        
+            result = subprocess.run(
+                ["hostname", "-I"],
+                capture_output=True, text=True, timeout=3
+            )
+            ips = result.stdout.strip().split()
+            self._ip_cache = ips[0] if ips else "NONE"
         except Exception:
-            pass
-
-        # Dockerの内部ネットワークIP (172.x) はホストIPに置き換える（環境変数またはハードコード）
-        import os
-        if lan_ip.startswith("172.") or lan_ip == "ERR":
-            lan_ip = os.environ.get("HOST_LAN_IP", "192.168.0.162")
-            
-        self._ip_cache = lan_ip
-            
-        # Tailscale IP
-        ts_ip = "OFFLINE"
-        try:
-            import psutil
-            addrs = psutil.net_if_addrs()
-            if 'tailscale0' in addrs:
-                for addr in addrs['tailscale0']:
-                    if addr.family.name == 'AF_INET':
-                        ts_ip = addr.address
-                        break
-        except Exception:
-            pass
-        
-        self._ts_cache = ts_ip
+            self._ip_cache = "ERR"
         self._ip_cache_time = time.time()
+        return self._ip_cache
 
     # ========== ネット疎通 ==========
 
@@ -478,57 +341,10 @@ class OLEDFanController:
 
         return fan_status
 
-    # ========== システム状態定期計算 ==========
+    # ========== OLED更新（航海用語5行表示） ==========
 
-    def update_sys_state(self):
-        """システム状態とMoodを定期計算（OLED描画とは非同期）"""
-        current_time = time.time()
-        if current_time - self.last_sys_update < self.SYS_UPDATE_INTERVAL:
-            return
-
-        self.last_sys_update = current_time
-
-        # システム情報取得
-        system_info = self.get_system_info()
-        system_info["net_ok"] = self._check_network()
-        self._system_info_cache = system_info
-        
-        # IP更新
-        self._update_ips()
-
-        # EMERGENCY / STORM 自動切替
-        cpu_t = system_info.get("cpu_temp", 0.0)
-        disk_pct = system_info.get("disk_percent", 0.0)
-        cpu_pct = system_info.get("cpu_percent", 0.0)
-        
-        if cpu_t >= 80 or disk_pct >= 95:
-            if self.current_ship_mode != "EMERGENCY":
-                self._force_mode("EMERGENCY", f"熱/容量限界 (CPU:{cpu_t}C, Disk:{disk_pct}%)")
-        elif cpu_pct >= 95:
-            if self.current_ship_mode not in ["EMERGENCY", "STORM"]:
-                self._force_mode("STORM", f"高負荷検知 (CPU:{cpu_pct}%)")
-        elif self.current_ship_mode in ["STORM", "EMERGENCY"]:
-            # 状態が正常に戻ったらautonomousに復帰
-            if cpu_t < 75 and cpu_pct < 85 and disk_pct < 90:
-                self._force_mode("autonomous", "状態正常化により自律航海に復帰")
-
-        # Mood算出
-        mood = self.compute_mood(system_info, self.current_ai_state)
-        self.current_mood = mood
-        self._append_mood_log(system_info, self.current_ai_state, self.current_ai_task, mood)
-
-    # ========== OLED更新（航海用語5行スクロール表示） ==========
-
-    def _scroll_text(self, text: str, offset: int) -> str:
-        MAX_CHARS = 21
-        if len(text) <= MAX_CHARS:
-            return text
-        doubled = text + text
-        start = offset % len(text)
-        return doubled[start:start + MAX_CHARS]
-
-    def render_oled(self, fan_status: dict):
-        """OLED表示を0.2秒間隔でスクロール更新"""
+    def update_oled(self, fan_status: dict):
+        """OLED表示を航海用語ベースで更新"""
         current_time = time.time()
 
         if current_time - self.last_oled_update < self.OLED_UPDATE_INTERVAL:
@@ -536,138 +352,52 @@ class OLEDFanController:
 
         self.last_oled_update = current_time
 
-        # 生存確認（AI OFFLINE / AT ANCHOR の割り込み描画）
-        if not self.is_ai_service_active():
-            self.oled_display.render_lines([
-                "=== 停泊中 ===",
-                "",
-                "AI OFFLINE",
-                "⚓",
-                ""
-            ])
-            return
+        # システム情報取得
+        system_info = self.oled_display.get_system_info()
+        system_info["net_ok"] = self._check_network()
 
-        # キャッシュから情報取得
+        # Mood算出
+        mood = self.compute_mood(system_info, self.current_ai_state)
+        self.current_mood = mood
+        self._append_mood_log(system_info, self.current_ai_state, self.current_ai_task, mood)
+
+        # ===== 航海用語5行表示 =====
         mode_disp = SHIP_MODE_DISPLAY.get(self.current_ship_mode, "SAIL")
-        mode_ascii = SHIP_MODE_ASCII.get(self.current_ship_mode, ">===>")
-        ai_face = get_ai_face(self.current_ai_state)
-        goal_short = self.current_ai_task[:20] if self.current_ai_task else "NONE"
-        ip_lan = self._ip_cache
-        ip_ts = getattr(self, "_ts_cache", "OFFLINE")
+        mode_emoji = SHIP_MODE_EMOJI.get(self.current_ship_mode, "⛵")
+        ai_disp = AI_STATE_DISPLAY.get(self.current_ai_state, self.current_ai_state[:6])
+        ip = self._get_ip()
 
-        sys_info = getattr(self, "_system_info_cache", {})
-        cpu_t = sys_info.get("cpu_temp", 0)
-        disk_pct = sys_info.get("disk_percent", 0)
+        # 目標の短縮表示
+        goal_short = self.current_ai_task[:13] if self.current_ai_task else "---"
 
-        # 5行構成用の元テキストにパディングを追加してスクロール感を出す
-        line_stat = self._check_line_status()
-        
-        mode_line = f"BCNOFNe: {mode_disp} {mode_ascii}" + " " * 5
-        
-        sys_log = f"TEMP:{cpu_t:.0f}C DISK:{disk_pct:.0f}%" + " " * 5
-        ip_line = f"LAN: {ip_lan}  TS: {ip_ts}" + " " * 5
-        
-        if line_stat:
-            # LINE割り込みがある場合はDEST欄を上書きして強調
-            dest_log = f"*** {line_stat} ***" + " " * 8
-        else:
-            dest_log = f"DEST: {self.current_ai_task}" + " " * 8 # 長文もそのまま流す
+        # 5行構成:
+        #  1: shipOS: SAIL ⛵  (or PORT/DOCK/ANCHOR/SOS)
+        #  2: DEST: {目標短縮}
+        #  3: HELM: {AI状態} 😊85
+        #  4: TEMP: {温度}C FAN:{RPM}
+        #  5: IP: {address}
 
-        # 上3行: 右→左スクロール（波のように位相をずらす）
-        line1 = self._scroll_text(mode_line, self._ip_offset)
-        line2 = self._scroll_text(dest_log, self._ip_offset + 3)
-        line3 = self._scroll_text(sys_log, self._ip_offset + 6)
-        
-        # 4行目: AI状態（顔文字）等 - 固定
-        # AI: (´・ω・`) [HYB] のような表示にする
-        v_mode = self.current_voice_mode[:3].upper()
-        if not v_mode:
-             v_mode = "HYB"
-        line4 = f"AI: {ai_face} [{v_mode}]"[:21]
-        
-        # 5行目: IPテロップ
-        line5 = self._scroll_text(ip_line, self._ip_offset)
+        cpu_t = system_info.get("cpu_temp", 0)
+        disk_pct = system_info.get("disk_percent", 0)
 
-        self.oled_display.render_lines([line1, line2, line3, line4, line5])
-        self._ip_offset += 1
+        # 5行を構築してドライバに渡す
+        lines = [
+            f"shipOS:{mode_disp} {mode_emoji}",
+            f"DEST:{goal_short}",
+            f"HELM:{ai_disp} {mood.emoji}{mood.score:02d}",
+            f"TEMP:{cpu_t:.0f}C DISK:{disk_pct:.0f}%",
+            f"IP:{ip}",
+        ]
+        self.oled_display.render_lines(lines)
 
     # ========== メインループ ==========
-
-    def boot_sequence(self):
-        """起動演出"""
-        from time import sleep
-        import os
-        
-        # 1. ロゴ表示 (2秒固定)
-        logo_path = BASE_DIR / "oled_128x64_resize_dither.png"
-        if os.path.exists(logo_path) and hasattr(self.oled_display, 'draw_image'):
-            self.oled_display.clear_buffer()
-            self.oled_display.draw_image(logo_path)
-            self.oled_display.flush()
-            sleep(2.0)
-            
-            # 2. フェードアウト風演出（点滅3回、表示0.3秒・非表示0.2秒間隔）
-            for _ in range(3):
-                self.oled_display.clear()
-                sleep(0.2)
-                self.oled_display.clear_buffer()
-                self.oled_display.draw_image(logo_path)
-                self.oled_display.flush()
-                sleep(0.3)
-            
-            self.oled_display.clear()
-            sleep(0.3)
-
-        # 3. Bootログ開始
-        boot_lines = ["＝＝＝ Boot ＝＝＝"]
-        self.oled_display.render_lines(boot_lines)
-        sleep(0.5)
-        
-        checks = ["engine check...", "comms check...", "storage check...", "audio check..."]
-        for check in checks:
-            if len(boot_lines) >= 5:
-                boot_lines.pop(1) # Keep header at the top
-            boot_lines.append(check)
-            self.oled_display.render_lines(boot_lines)
-            sleep(0.4)
-            boot_lines[-1] = check + " ok"
-            self.oled_display.render_lines(boot_lines)
-            sleep(0.2)
-
-        # 4. DIAG
-        diag_lines = ["＝ DIAG ＝"]
-        self.oled_display.render_lines(diag_lines)
-        sleep(0.5)
-        
-        diags = ["AI modules...ok", "SSD...ok", "HDD...ok"]
-        for d in diags:
-            diag_lines.append(d)
-            self.oled_display.render_lines(diag_lines)
-            sleep(0.4)
-            
-        sleep(1.0)
 
     def run(self):
         """メインループ"""
         self.logger.info("shipOS OLED・ファン制御システムを開始します")
 
-        # systemd SIGTERM を受信して綺麗に終了するためのハンドラー
-        # NOTE: signal.signal()はメインスレッドでのみ動作するため、
-        # サブスレッドから呼ばれた場合はスキップする
-        import threading
-        if threading.current_thread() is threading.main_thread():
-            def sig_handler(signum, frame):
-                self.logger.info("SIGTERM受信、シャットダウン開始")
-                self.cleanup()
-                sys.exit(0)
-            signal.signal(signal.SIGTERM, sig_handler)
-        else:
-            self.logger.info("サブスレッドで実行中のため、SIGTERMハンドラーはスキップ")
-
-        self.boot_sequence()
-
         # 出港テロップ
-        self.oled_display.show_message("BCNOFNe v2.1.0\nSetting Sail...", 1.5)
+        self.oled_display.show_message("shipOS BCNOFNe\nSetting Sail...", 2.0)
 
         try:
             fan_status = {}
@@ -681,13 +411,10 @@ class OLEDFanController:
                 if new_fan_status:
                     fan_status = new_fan_status
 
-                # システム状態更新
-                self.update_sys_state()
+                # OLED表示更新（航海用語5行）
+                self.update_oled(fan_status)
 
-                # OLED表示更新（スクロール）
-                self.render_oled(fan_status)
-
-                time.sleep(0.05)
+                time.sleep(0.5)
 
         except KeyboardInterrupt:
             self.logger.info("終了シグナルを受信しました")
@@ -701,10 +428,7 @@ class OLEDFanController:
     def cleanup(self):
         """クリーンアップ"""
         self.logger.info("投錨。全機関停止...")
-        self.oled_display.show_message(" \nANCHOR DOWN...\nSYSTEM HALT", 1.5)
-        time.sleep(1.5)
-        self.oled_display.show_message(" \nSAFE POWER OFF\nSEE YOU, MASTER.", 1.5)
-        time.sleep(1.5)
+        self.oled_display.show_message("Anchored.\nAll Stop.", 1.0)
         self.oled_display.clear()
         self.fan_controller.cleanup()
         self.logger.info("クリーンアップ完了")

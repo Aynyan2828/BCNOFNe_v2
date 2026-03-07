@@ -11,7 +11,7 @@ import time
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Dict, Optional, Tuple
-from config.paths import DATA_DIR
+from config.paths import STATE_DIR
 
 
 class BillingGuard:
@@ -36,8 +36,12 @@ class BillingGuard:
     # GPTモデルの料金（1000トークンあたりの円）
     MODEL_PRICING = {
         "gpt-4.1-mini": {
-            "input": 0.015,   # $0.15/1M tokens = 0.015円/1K tokens (1ドル=100円換算)
-            "output": 0.060   # $0.60/1M tokens = 0.060円/1K tokens
+            "input": 0.015,
+            "output": 0.060
+        },
+        "gpt-4o-mini": {
+            "input": 0.015,
+            "output": 0.060
         },
         "gpt-4": {
             "input": 3.0,
@@ -47,7 +51,7 @@ class BillingGuard:
     
     def __init__(
         self,
-        data_dir: str = DATA_DIR / "billing",
+        data_dir: str = STATE_DIR / "billing",
         start_date: Optional[str] = None
     ):
         """
@@ -403,7 +407,7 @@ class BillingGuard:
 
 # テスト用
 if __name__ == "__main__":
-    guard = BillingGuard(data_dir=DATA_DIR / "test_billing")
+    guard = BillingGuard()
     
     print("=== 課金サマリー ===")
     print(guard.get_summary())

@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+from datetime import datetime
 
 # BCNOFNe Base Directories
 # コンテナ内では /app, ホスト開発時はプロジェクトルート
@@ -43,7 +44,9 @@ GOAL_HISTORY_FILE = DATA_DIR / "memory" / "goal_history.jsonl"
 
 def ensure_dirs():
     """必要なディレクトリが存在することを確認し、なければ作成する"""
-    for d in [DATA_DIR, LOG_DIR, DIARY_DIR, ENGINE_DATA_DIR, CACHE_DIR]:
+    for d in [DATA_DIR, LOG_DIR, DIARY_DIR, ENGINE_DATA_DIR, CACHE_DIR,
+              STATE_DIR, COMMAND_DIR, HISTORY_DIR, SHIPS_LOG_DIR,
+              DATA_DIR / "memory"]:
         try:
             d.mkdir(parents=True, exist_ok=True)
         except OSError as e:
@@ -51,6 +54,20 @@ def ensure_dirs():
             if e.errno == 30 and d.exists():
                 continue
             raise
+    
+    # ship_mode.json が無ければ初期ファイルを作成
+    if not SHIP_MODE_FILE.exists():
+        try:
+            import json as _json
+            initial_mode = {
+                "mode": "autonomous",
+                "since": datetime.now().isoformat(),
+                "override": False
+            }
+            with open(SHIP_MODE_FILE, 'w', encoding='utf-8') as f:
+                _json.dump(initial_mode, f, ensure_ascii=False, indent=2)
+        except Exception:
+            pass
 
 def get_path(path_str):
     """文字列パスを Path オブジェクトに変換し、BASE_DIR / DATA_DIR 相対を考慮する"""

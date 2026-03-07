@@ -127,82 +127,50 @@ class OpenAITTS(TTSEngine):
 
 
 class VoicevoxTTS(TTSEngine):
-    """Voicevox TTS ローカル音声合成（遅延・バックグラウンドロード対応）"""
+    """Voicevox TTS (Docker/HTTP API連携版)"""
     
-    def __init__(self, core_dir: str, speaker_id: int = 47, speed: float = 1.0):
-        self.core_dir = core_dir
+    def __init__(self, api_url: str = "http://voicevox:50021", speaker_id: int = 47, speed: float = 1.0):
+        self.api_url = api_url.rstrip("/")
         self.speaker_id = speaker_id
         self.default_speed = speed
-        self._synth = None
-        self._is_ready = False
-        self._init_error = None
-        
-        if not os.path.exists(core_dir):
-            raise FileNotFoundError(f"Voicevox core dir not found: {core_dir}")
-            
-        # エンジンの初期化が重いためバックグラウンドでロードする
-        import threading
-        t = threading.Thread(target=self._init_in_background, daemon=True)
-        t.start()
-
-    def _init_in_background(self):
-        try:
-            from voicevox_core.blocking import Onnxruntime, OpenJtalk, Synthesizer, VoiceModelFile
-            import glob
-            
-            logger.info("[TTS] VOICEVOX のバックグラウンド初期化を開始...")
-            ort_libs = glob.glob(os.path.join(self.core_dir, "onnxruntime", "lib", "libvoicevox_onnxruntime*"))
-            if not ort_libs:
-                self._init_error = "onnxruntime lib not found"
-                raise FileNotFoundError(self._init_error)
-                
-            ort = Onnxruntime.load_once(filename=ort_libs[0])
-            ojt = OpenJtalk(os.path.join(self.core_dir, "dict", "open_jtalk_dic_utf_8-1.11"))
-            self._synth = Synthesizer(ort, ojt)
-            
-            for vvm in glob.glob(os.path.join(self.core_dir, "models", "vvms", "*.vvm")):
-                self._synth.load_voice_model(VoiceModelFile.open(vvm))
-                
-            self._is_ready = True
-            logger.info("[TTS] VOICEVOX 初期化完了（準備OK）")
-        except Exception as e:
-            self._init_error = str(e)
-            logger.error(f"[TTS] Voicevox バックグラウンド初期化エラー: {e}")
 
     def synthesize(self, text: str, output_path: str, speed: float = 1.0) -> bool:
-        """Voicevoxでテキスト→WAV生成"""
+        """Voicevox API経由でテキスト→WAV生成"""
+        import requests
         start = time.time()
-        
-        # バックグラウンドロード待ち（最大15秒）
-        if not self._is_ready:
-            logger.info("[TTS] Voicevox のバックグラウンドロード完了を待機中...")
-            wait_start = time.time()
-            while not self._is_ready and (time.time() - wait_start) < 15.0:
-                time.sleep(0.5)
-                if self._init_error:
-                    logger.error(f"[TTS] Voicevox 初期化フェイタルのため合成中止: {self._init_error}")
-                    return False
-            
-            if not self._is_ready:
-                logger.error("[TTS] Voicevox 初期化完了タイムアウト。フォールバックします。")
-                return False
-
         try:
-            if not self._synth:
+            # 1. audio_query API
+            params = {"text": text, "speaker": self.speaker_id}
+            query_res = requests.post(f"{self.api_url}/audio_query", params=params, timeout=10)
+            
+            if query_res.status_code != 200:
+                logger.error(f"[TTS] Voicevox audio_query API errors: {query_res.status_code}")
                 return False
                 
-            wav = self._synth.tts(text, style_id=self.speaker_id)
+            query_data = query_res.json()
+            query_data["speedScale"] = speed or self.default_speed
+            
+            # 2. synthesis API
+            synth_res = requests.post(f"{self.api_url}/synthesis", params={"speaker": self.speaker_id}, json=query_data, timeout=30)
+            
+            if synth_res.status_code != 200:
+                logger.error(f"[TTS] Voicevox synthesis API error: {synth_res.status_code}")
+                return False
+                
             with open(output_path, 'wb') as f:
-                f.write(wav)
+                f.write(synth_res.content)
                 
             elapsed = time.time() - start
-            if os.path.exists(output_path) and os.path.getsize(output_path) > 0:
-                logger.info(f"[TTS] Voicevox 合成完了: {elapsed:.1f}秒")
+            if os.path.getsize(output_path) > 0:
+                logger.info(f"[TTS] Voicevox API 合成完了: {elapsed:.1f}秒")
                 return True
             return False
             
+        except requests.exceptions.Timeout:
+            logger.error("[TTS] Voicevox API タイムアウト")
+            return False
         except Exception as e:
-            logger.error(f"[TTS] Voicevox エラー: {e}")
+            logger.error(f"[TTS] Voicevox API 通信エラー: {e}")
             return False
 class HybridTTS(TTSEngine):
     """ハイブリッドTTS（ローカル優先＋クラウドフォールバック＋キャッシュ対応）"""
@@ -335,7 +303,7 @@ def create_tts_engine(config: dict) -> TTSEngine:
         cfg_v = config.get("voicevox", {})
         try:
             local_tts = VoicevoxTTS(
-                core_dir=cfg_v.get("core_dir", "/app/voicevox/voicevox_core"),
+                api_url=cfg_v.get("api_url", "http://voicevox:50021"),
                 speaker_id=cfg_v.get("speaker_id", 47),
                 speed=cfg_v.get("speed", 1.0),
             )

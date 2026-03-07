@@ -29,7 +29,8 @@ class QuickResponder:
         self,
         api_key: Optional[str] = None,
         model: Optional[str] = None,
-        timeout: int = 10
+        timeout: int = 10,
+        billing_guard = None
     ):
         """
         初期化
@@ -38,10 +39,12 @@ class QuickResponder:
             api_key: OpenAI API Key
             model: 使用するモデル
             timeout: APIタイムアウト（秒）
+            billing_guard: BillingGuardインスタンス
         """
         self.api_key = api_key or os.getenv("OPENAI_API_KEY")
-        self.model = model or os.getenv("QUICK_RESPONSE_MODEL", "gpt-4.1-mini")
+        self.model = model or os.getenv("QUICK_RESPONSE_MODEL", "gpt-4o-mini")
         self.timeout = timeout
+        self.billing_guard = billing_guard
 
         if self.api_key:
             self.client = OpenAI(api_key=self.api_key)
@@ -77,6 +80,17 @@ class QuickResponder:
 
             answer = response.choices[0].message.content
             elapsed = time.time() - start_time
+            
+            # 使用量を記録
+            if hasattr(self, 'billing_guard') and self.billing_guard and hasattr(response, 'usage') and response.usage:
+                try:
+                    self.billing_guard.record_usage(
+                        model=self.model,
+                        input_tokens=response.usage.prompt_tokens,
+                        output_tokens=response.usage.completion_tokens
+                    )
+                except Exception as e:
+                    print(f"[QuickResponder] 課金記録エラー: {e}")
 
             # 応答時間をログ用に付加
             print(f"[QuickResponder] 回答生成完了 ({elapsed:.1f}秒)")

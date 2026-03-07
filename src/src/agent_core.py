@@ -69,7 +69,8 @@ class AutonomousAgent:
         api_key: str,
         model: str = "gpt-4o-mini",
         memory_dir: str = DATA_DIR / "memory",
-        log_dir: str = LOG_DIR
+        log_dir: str = LOG_DIR,
+        billing_guard = None
     ):
         """
         初期化
@@ -79,9 +80,11 @@ class AutonomousAgent:
             model: 使用するモデル
             memory_dir: メモリディレクトリ
             log_dir: ログディレクトリ
+            billing_guard: BillingGuardインスタンス
         """
         self.client = OpenAI(api_key=api_key)
         self.model = model
+        self.billing_guard = billing_guard
         
         self.memory = MemoryManager(base_dir=memory_dir)
         self.executor = CommandExecutor()
@@ -268,6 +271,17 @@ class AutonomousAgent:
             
             # 応答をパース
             parsed = self.parse_gpt_response(content)
+            
+            # 使用量を記録
+            if hasattr(self, 'billing_guard') and self.billing_guard and hasattr(response, 'usage') and response.usage:
+                try:
+                    self.billing_guard.record_usage(
+                        model=self.model,
+                        input_tokens=response.usage.prompt_tokens,
+                        output_tokens=response.usage.completion_tokens
+                    )
+                except Exception as e:
+                    self.log(f"課金記録エラー: {e}", "WARNING")
             
             if parsed:
                 self.log(f"GPT指示: {parsed['say']}")

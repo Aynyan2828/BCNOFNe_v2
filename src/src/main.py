@@ -18,7 +18,7 @@ import logging
 from datetime import datetime
 from typing import Optional
 
-from config.paths import DATA_DIR, LOG_DIR, BASE_DIR, ensure_dirs, ENGINE_DATA_DIR, DIARY_DIR, INBOX_FILE, CACHE_DIR
+from config.paths import DATA_DIR, LOG_DIR, BASE_DIR, ensure_dirs, ENGINE_DATA_DIR, DIARY_DIR, INBOX_FILE, CACHE_DIR, COMMAND_DIR
 from version import get_full_version_string
 
 # 起動ディレクトリを確保
@@ -72,10 +72,19 @@ except ImportError:
     SCHEDULER_AVAILABLE = False
 
 try:
-    from oled_status import OLEDStatus
+    import sys
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'hardware'))
+    from hardware.oled_fan_controller import OLEDFanController
     OLED_ENABLED = True
-except ImportError:
+except ImportError as e:
+    print(f"OLED imports failed: {e}")
     OLED_ENABLED = False
+
+try:
+    from audio.audio_manager import AudioManager
+    AUDIO_ENABLED = True
+except ImportError:
+    AUDIO_ENABLED = False
 
 # ロガー設定
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
@@ -89,12 +98,17 @@ class IntegratedSystem:
         print("システムを初期化中...")
         logger.info(f"=== Starting {get_full_version_string()} ===")
         
+        self.billing = BillingGuard(
+            data_dir=DATA_DIR / "billing"
+        )
+        
         # 各モジュールの初期化
         self.agent = AutonomousAgent(
             api_key=os.getenv("OPENAI_API_KEY"),
             model="gpt-4o-mini",
             memory_dir=DATA_DIR / "memory",
-            log_dir=LOG_DIR
+            log_dir=LOG_DIR,
+            billing_guard=self.billing
         )
         
         self.discord = DiscordNotifier(
@@ -112,13 +126,10 @@ class IntegratedSystem:
             hdd_path=ENGINE_DATA_DIR.parent / "archive"
         )
         
-        self.billing = BillingGuard(
-            data_dir=DATA_DIR / "billing"
-        )
-        
         # Quick Responder（質問即時回答用）
         self.quick_responder = QuickResponder(
-            api_key=os.getenv("OPENAI_API_KEY")
+            api_key=os.getenv("OPENAI_API_KEY"),
+            billing_guard=self.billing
         )
         
         self.browser = None  # 必要時に起動
@@ -144,20 +155,42 @@ class IntegratedSystem:
                 print(f"カレンダー初期化スキップ: {e}")
         
         # OLEDステータス表示（オプショナル）
-        self.oled = None
+        self.oled_controller = None
         if OLED_ENABLED:
             try:
-                self.oled = OLEDStatus()
-                print("OLEDステータス表示を初期化しました")
+                self.oled_controller = OLEDFanController(log_dir=str(LOG_DIR))
+                # スレッドで開始
+                import threading
+                threading.Thread(target=self.oled_controller.run, daemon=True).start()
+                print("OLEDおよびファンコントローラーを起動しました")
             except Exception as e:
                 print(f"OLED初期化スキップ: {e}")
         
-        # LINE Botの初期化 (OLEDを渡す)
+        # 音声マネージャー（オプショナル）
+        self.audio_manager = None
+        if AUDIO_ENABLED:
+            try:
+                import yaml
+                config_path = BASE_DIR / "src" / "audio" / "config.yaml"
+                with open(config_path, 'r', encoding='utf-8') as f:
+                    audio_config = yaml.safe_load(f)
+                
+                self.audio_manager = AudioManager(audio_config)
+                # LLMと日誌のコールバック接続
+                self.audio_manager.llm_callback = self.quick_responder.respond
+                self.audio_manager.logbook_callback = self.ships_log.generate_daily_summary
+                
+                self.audio_manager.start()
+                print("音声マネージャー(AudioManager)を起動しました")
+            except Exception as e:
+                print(f"AudioManager初期化スキップ: {e}")
+                logger.error(f"AudioManager初期化エラー詳細: {e}")
+        
+        # LINE Botの初期化
         self.line = LINEBot(
             channel_access_token=os.getenv("LINE_CHANNEL_ACCESS_TOKEN"),
             channel_secret=os.getenv("LINE_CHANNEL_SECRET"),
-            target_user_id=os.getenv("LINE_TARGET_USER_ID"),
-            oled=self.oled
+            target_user_id=os.getenv("LINE_TARGET_USER_ID")
         )
 
         # シグナルハンドラ設定
@@ -320,7 +353,7 @@ class IntegratedSystem:
             except Exception as e:
                 self.agent.log(f"レガシーコマンド読み取りエラー: {e}", "ERROR")
     
-    AUDIO_CMD_FILE = str(CACHE_DIR / "shipos_audio_cmd.json")
+    AUDIO_CMD_FILE = str(COMMAND_DIR / "shipos_audio_cmd.json")
     
     def _send_audio_cmd(self, action: str, params: dict):
         """AudioManagerに音声コマンドを送信（ファイルベースIPC）"""
@@ -579,10 +612,6 @@ class IntegratedSystem:
         print(self.narrator.startup_message())
         print("=" * 60)
         
-        # OLED起動テロップ + 自己診断 (ハードウェアサービス側に移行)
-        if self.oled:
-            self.oled.set_running()
-        
         # 起動通知
         self.send_startup_notifications()
         
@@ -668,8 +697,12 @@ class IntegratedSystem:
             self.browser.stop()
         
         # OLEDシャットダウン
-        if self.oled:
-            self.oled.show_shutdown()
+        if hasattr(self, 'oled_controller') and self.oled_controller:
+            self.oled_controller.cleanup()
+        
+        # 音声シャットダウン
+        if hasattr(self, 'audio_manager') and self.audio_manager:
+            self.audio_manager.stop()
         
         # 最終メモリ保存
         self.agent.memory.append_diary("システム停止")

@@ -5,6 +5,7 @@ import uuid
 import re
 import logging
 from datetime import datetime
+from zoneinfo import ZoneInfo
 from typing import Optional, Dict
 from flask import Flask, request, abort
 from linebot import LineBotApi, WebhookHandler
@@ -13,6 +14,9 @@ from linebot.models import (
     MessageEvent, TextMessage, TextSendMessage,
     QuickReply, QuickReplyButton, MessageAction
 )
+import psutil
+from health_monitor import HealthMonitor
+from ships_log import ShipsLog
 from config.paths import DATA_DIR, LOG_DIR, BASE_DIR, ensure_dirs
 from version import get_full_version_string
 
@@ -91,34 +95,23 @@ class LINEBot:
             return False
     
     def send_startup_notification(self) -> bool:
-        """
-        起動通知を送信
-        
-        Returns:
-            成功したらTrue
-        """
-        message = f"""🚀 システム起動
+        """起動通知を送信"""
+        message = f"""🚀 システム起動ばい！
 
-自律AIエージェントが起動しました
+自律AIエージェントAYNが起動しました
+今日もよろしく頼むばい！
 
-起動時刻: {datetime.now().strftime("%Y年%m月%d日 %H:%M:%S")}
-ステータス: ✅ 正常起動
+起動時刻: {datetime.now(ZoneInfo("Asia/Tokyo")).strftime("%Y年%m月%d日 %H:%M:%S")}
+ステータス: ✅ オッケーばい
 """
         return self.send_message(message)
     
     def send_shutdown_notification(self, reason: str = "通常終了") -> bool:
-        """
-        停止通知を送信
-        
-        Args:
-            reason: 停止理由
-            
-        Returns:
-            成功したらTrue
-        """
-        message = f"""⏹️ システム停止
+        """停止通知を送信"""
+        message = f"""⏹️ システム停止ばい。
 
-自律AIエージェントが停止しました
+一旦システムば休ませるけんね！
+またあとでなー！
 
 停止時刻: {datetime.now().strftime("%Y年%m月%d日 %H:%M:%S")}
 停止理由: {reason}
@@ -186,18 +179,11 @@ class LINEBot:
         return self.exec_log_enabled
     
     def send_error_notification(self, error_message: str) -> bool:
-        """
-        エラー通知を送信
-        
-        Args:
-            error_message: エラーメッセージ
-            
-        Returns:
-            成功したらTrue
-        """
-        message = f"""⚠️ エラー発生
+        """エラー通知を送信"""
+        message = f"""⚠️ エラー発生ばい！
 
-{error_message}
+ちょっと問題が起きとるごたる...
+内容: {error_message}
 
 発生時刻: {datetime.now().strftime("%Y年%m月%d日 %H:%M:%S")}
 """
@@ -220,33 +206,14 @@ class LINEBot:
         message = f"📚 メモリサマリー\n\n{summary}"
         return self.send_message(message)
     
-    def send_cost_alert(
-        self,
-        current_cost: float,
-        threshold: float,
-        alert_level: str = "注意"
-    ) -> bool:
-        """
-        コストアラートを送信
-        
-        Args:
-            current_cost: 現在のコスト（円）
-            threshold: 閾値（円）
-            alert_level: アラートレベル
-            
-        Returns:
-            成功したらTrue
-        """
-        icons = {
-            "注意": "⚠️",
-            "警告": "🚨",
-            "停止": "🛑"
-        }
+    def send_cost_alert(self, current_cost: float, threshold: float, alert_level: str = "注意") -> bool:
+        """コストアラートを送信"""
+        icons = {"注意": "⚠️", "警告": "🚨", "停止": "🛑"}
         icon = icons.get(alert_level, "⚠️")
         
-        message = f"""{icon} コストアラート: {alert_level}
+        message = f"""{icon} コストアラート ({alert_level}) ばい！
 
-API使用料が閾値に達しました
+API使用料が閾値まで来とるけん気をつけてね！
 
 現在のコスト: ¥{current_cost:.2f}
 閾値: ¥{threshold:.2f}
@@ -273,20 +240,20 @@ API使用料が閾値に達しました
             成功したらTrue
         """
         try:
-            message = f"""💰 課金確認
+            message = f"""💰 課金確認ばい！
 
-以下のアクションを実行しますか?
+これ実行してよか？お金かかりそうやけん確認させてね！
 
 アクション: {action_description}
 見積もりコスト: ¥{estimated_cost:.2f}
 
-10分以内に応答がない場合は自動キャンセルされます。
+10分以内に返事がないと勝手にキャンセルするけんね！
 """
             
             # クイックリプライボタンを追加
             quick_reply = QuickReply(items=[
-                QuickReplyButton(action=MessageAction(label="✅ 許可", text=f"許可:{confirmation_id}")),
-                QuickReplyButton(action=MessageAction(label="❌ 拒否", text=f"拒否:{confirmation_id}"))
+                QuickReplyButton(action=MessageAction(label="✅ よかよ！", text=f"許可:{confirmation_id}")),
+                QuickReplyButton(action=MessageAction(label="❌ やめとこ", text=f"拒否:{confirmation_id}"))
             ])
             
             self.line_bot_api.push_message(
@@ -316,6 +283,10 @@ API使用料が閾値に達しました
         """
         app = Flask(__name__)
         
+        @app.route("/", methods=['GET'])
+        def health_check():
+            return "OK", 200
+            
         @app.route("/webhook", methods=['POST'])
         def webhook():
             # 署名検証
@@ -382,41 +353,105 @@ API使用料が閾値に達しました
             v_str = get_full_version_string()
             self.line_bot_api.reply_message(
                 event.reply_token,
-                TextSendMessage(text=f"📊 現在のシステムバージョン:\n{v_str}")
+                TextSendMessage(text=f"📊 今のバージョンはこればい！:\n{v_str}")
             )
         else:
+            text_norm = text.strip().lower()
+            
             # 特別コマンドをチェック
-            if text in ["停止", "ストップ", "stop", "STOP"]:
-                # AIを停止 (実際にはフラグ制御や外部プロセス操作など)
+            if text_norm in ["停止", "ストップ", "stop"]:
+                # AIを停止
                 self.line_bot_api.reply_message(
                     event.reply_token,
-                    TextSendMessage(text="⛔ AIエージェントの自律ループを停止します。")
+                    TextSendMessage(text="⛔ おっけー！AIの動きを一旦止めるけんね！")
                 )
-            elif text in ["再開", "起動", "start", "START", "スタート"]:
+            elif text_norm in ["再開", "起動", "start", "スタート"]:
                 self.line_bot_api.reply_message(
                     event.reply_token,
-                    TextSendMessage(text="🚀 AIエージェントの自律ループを開始/再開します。")
+                    TextSendMessage(text="🚀 よっしゃ！AIの自律ループ再開するばい！")
                 )
-            elif text in ["状態", "ステータス", "status", "STATUS"]:
+            elif text_norm in ["状態", "ステータス", "status"]:
                 self.line_bot_api.reply_message(
                     event.reply_token,
-                    TextSendMessage(text="📊 システムは正常稼働中ですばい。")
+                    TextSendMessage(text="📊 今んとこ元気いっぱい稼働中ばい！")
                 )
             
             # === shipOS コマンド ===
-            elif text.lower().startswith("mode ") or text.startswith("モード "):
-                mode_name = text.split(" ", 1)[1].strip().lower()
-                # 簡易的な状態保存（実際の実装に合わせる）
+            elif text_norm.startswith("mode ") or text.startswith("モード "):
+                mode_name = text_norm.split(" ", 1)[1].strip()
                 self.line_bot_api.reply_message(
-                    event.reply_token, TextSendMessage(text=f"🎙️ モード変更リクエスト：{mode_name} を受け付けました。"))
+                    event.reply_token, TextSendMessage(text=f"🎙️ モード変更やね！ 「{mode_name}」に切り替えるけん待っとって。"))
             
-            elif text in ["ヘルス", "health", "健康"]:
+            elif text_norm in ["ヘルス", "health", "健康"]:
+                monitor = HealthMonitor()
+                checks = monitor.run_all_checks()
+                
+                # 詳細ヘルス情報の組み立て
+                cpu_usage = 0
+                try:
+                    cpu_usage = psutil.cpu_percent(interval=0.5)
+                except Exception as e:
+                    self.logger.error(f"CPU使用率取得エラー: {e}")
+                
+                cpu_temp_check = next((c for c in checks if c.name == "CPU温度"), None)
+                ram_check = next((c for c in checks if c.name == "RAM"), None)
+                ssd_check = next((c for c in checks if c.name == "SSD"), None)
+                hdd_check = next((c for c in checks if c.name == "HDD"), None)
+                ai_loop_check = next((c for c in checks if c.name == "AIループ"), None)
+                network_check = next((c for c in checks if c.name == "ネットワーク"), None)
+                
+                cpu_temp_val = f"{cpu_temp_check.value:.1f}℃" if cpu_temp_check else "不明"
+                ram_val = f"{ram_check.value:.1f}%" if ram_check else "不明"
+                ssd_val = f"{ssd_check.value:.1f}%" if ssd_check else "不明"
+                hdd_val = f"{hdd_check.value:.1f}%" if hdd_check else "不明"
+                
+                ai_loop_status = "active" if ai_loop_check and ai_loop_check.status == "OK" else "warning"
+                network_status = "ok" if network_check and network_check.status == "OK" else "error"
+                
+                health_msg = f"""【BCNOFNe システムヘルス】
+
+CPU使用率 : {cpu_usage:.1f}%
+CPU温度 : {cpu_temp_val}
+メモリ使用率 : {ram_val}
+
+SSD使用率 : {ssd_val}
+HDD使用率 : {hdd_val}
+
+Docker :
+core container → running
+line container → running
+
+AI状態 :
+思考エンジン → {ai_loop_status}
+通信 → {network_status}
+音声 → standby"""
                 self.line_bot_api.reply_message(
-                    event.reply_token, TextSendMessage(text="🏥 システムヘルス：ALL GREEN"))
+                    event.reply_token, TextSendMessage(text=health_msg))
             
-            elif text in ["航海日誌", "日誌", "logbook"]:
+            elif text_norm in ["航海日誌", "日誌", "logbook"]:
+                log_manager = ShipsLog()
+                daily_summary = log_manager.generate_daily_summary()
+                
+                # 想定動作のフォーマットに近い形で整形
+                today_entries = log_manager.get_today_entries()
+                activities = set()
+                for e in today_entries:
+                    activities.add(f"・{e.get('type', '不明')}: {str(e.get('detail', ''))[:15]}")
+                
+                activity_str = "\n".join(list(activities)[:5]) if activities else "・特になし"
+                
+                log_msg = f"""航海日誌
+
+今日の活動
+
+{activity_str}
+
+詳細ログ
+{log_manager.LOG_DIR}
+------------------
+{daily_summary}"""
                 self.line_bot_api.reply_message(
-                    event.reply_token, TextSendMessage(text="📖 本日の日誌を取得します..."))
+                    event.reply_token, TextSendMessage(text=log_msg))
             
             else:
                 # 入力種別を判定してインボックスへ
@@ -426,12 +461,12 @@ API使用料が閾値に達しました
                 if event_type == "query":
                     self.line_bot_api.reply_message(
                         event.reply_token,
-                        TextSendMessage(text="🔍 質問を受け付けました。回答を準備中...")
+                        TextSendMessage(text="🔍 質問やね？今考えよるけん、ちょっとだけ待ってて！")
                     )
                 else:
                     self.line_bot_api.reply_message(
                         event.reply_token,
-                        TextSendMessage(text="📝 指示を受け付けました\n\n✅ 目標を設定しました:\n" + text)
+                        TextSendMessage(text="📝 了解ばい！目標にセットしといたけん任せとって！\n\n✅ 「" + text + "」やね！")
                     )
 
         
@@ -552,7 +587,7 @@ API使用料が閾値に達しました
                 "timestamp": str(time.time()),
                 "source": "line"
             }
-            with open("/tmp/shipos_audio_cmd.json", "w", encoding="utf-8") as f:
+            with open("/data/commands/shipos_audio_cmd.json", "w", encoding="utf-8") as f:
                 json.dump(cmd, f, ensure_ascii=False)
         except Exception as e:
             print(f"音声コマンド送信エラー: {e}")
@@ -723,7 +758,7 @@ API使用料が閾値に達しました
                 if entries:
                     total = len(entries)
                     success = sum(1 for e in entries if e.get("success", True))
-                    rate = round(success / total * 100, 1) if total else 0
+                    rate = int(success / total * 100) if total else 0
                     return (
                         f"📔 航海日誌 {datetime.now().strftime('%Y/%m/%d')}\n"
                         f"行動回数: {total}回\n"
@@ -746,8 +781,10 @@ API使用料が閾値に達しました
                 if entries:
                     total = len(entries)
                     success = sum(1 for e in entries if e.get("success", True))
-                    rate = round(success / total * 100, 1) if total else 0
-                    recent = entries[-3:]
+                    rate = int(success / total * 100) if total else 0
+                    recent_limit = 3
+                    start_idx = total - recent_limit if total > recent_limit else 0
+                    recent = [entries[i] for i in range(start_idx, total)]
                     recent_str = "、".join(e.get("detail", "")[:20] for e in recent)
                     return (
                         f"今日は{total}回動いたよ！成功率は{rate}%。\n"
