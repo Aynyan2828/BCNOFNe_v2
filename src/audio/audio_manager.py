@@ -103,6 +103,9 @@ class AudioManager:
         self.listener = None
         self.monologue = None
         
+        # ミキサー操作の高速化用キャッシュ
+        self._working_control = None
+        
         self._init_engines()
         
         # LLM応答コールバック（外部から設定）
@@ -368,14 +371,15 @@ class AudioManager:
             step_pct = int(abs(delta) * 100)
             sign = "+" if delta > 0 else "-"
             
-            # 代表的なコントロール名を順に試す
-            controls = ["Master", "Speaker", "Headphone", "PCM"]
+            # 代表的なコントロール名を順に試す (一度成功したらそれを使い回す)
+            controls = [self._working_control] if self._working_control else ["Master", "Speaker", "Headphone", "PCM"]
             for ctrl in controls:
+                if not ctrl: continue
                 cmd = ["amixer"] + card_arg + ["sset", ctrl, f"{step_pct}%{sign}"]
                 try:
-                    r = subprocess.run(cmd, timeout=2, capture_output=True)
+                    r = subprocess.run(cmd, timeout=0.5, capture_output=True)
                     if r.returncode == 0:
-                        logger.info(f"[AudioManager] Volume adjusted via {ctrl}")
+                        self._working_control = ctrl
                         break
                 except:
                     continue
@@ -423,10 +427,10 @@ class AudioManager:
         import re
         # 簡単な記号の除去
         text = re.sub(r'[⚠️✅❌⏹️🚀🗣️🔊🔇📊🔄🏥📔💬🧠💰🚨🛑😎😊🥶😗😨🥵😤]', '', text)
-        text = text.replace("===", "").replace("---", "")
-        text = text.replace("\n", "。")
+        text = text.replace("===", "").replace("---", "").replace("*", "").replace("#", "")
+        text = text.replace("\n", "。").replace("\r", "")
         text = re.sub(r'。+', '。', text)
-        return text.strip()
+        return text.strip().strip("。")
     
     def speak(self, text: str, priority: Priority = Priority.NOTIFICATION,
               volume: float = 0.5):
@@ -501,12 +505,14 @@ class AudioManager:
                         card_arg = ["-c", m.group(1)]
                 
                 vol_pct = int(vol * 100)
-                controls = ["Master", "Speaker", "Headphone", "PCM"]
+                controls = [self._working_control] if self._working_control else ["Master", "Speaker", "Headphone", "PCM"]
                 for ctrl in controls:
+                    if not ctrl: continue
                     cmd = ["amixer"] + card_arg + ["sset", ctrl, f"{vol_pct}%"]
                     try:
-                        r = subprocess.run(cmd, timeout=2, capture_output=True)
+                        r = subprocess.run(cmd, timeout=0.5, capture_output=True)
                         if r.returncode == 0:
+                            self._working_control = ctrl
                             break
                     except:
                         continue
