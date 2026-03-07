@@ -37,32 +37,49 @@ else
     fi
 fi
 
-# Python依存関係の更新
+# --- Python依存関係の更新 (ホスト側) ---
 if [ -f "requirements.txt" ]; then
-    echo "Updating Python dependencies..."
-    # ラズパイの環境に合わせて python3 -m pip を使用
+    echo "Updating Python dependencies (host)..."
     python3 -m pip install --upgrade -r requirements.txt
 fi
 
-# システムサービスの定義（さきほど確認した一覧）
-SERVICES=(
-    "autonomous-ai.service"
-    "line-bot.service"
-    "shipos-audio.service"
-    "oled-fan-controller.service"
-    "shipos-watchdog.service"
-    "gui.service"
-)
-
-echo "Restarting system services..."
-for service in "${SERVICES[@]}"; do
-    # サービスが存在し、アクティブな場合のみ再起動
-    if systemctl list-unit-files "$service" >/dev/null 2>&1; then
-        echo "  -> Restarting $service..."
-        sudo systemctl restart "$service"
-    else
-        echo "  -> Skipping $service (Not found)"
+# --- Docker Compose 運用の場合 ---
+if [ -f "docker/compose.yml" ]; then
+    echo "Docker Compose detected. Starting container update..."
+    # docker-compose v2 (docker compose) か v1 (docker-compose) かを自動判定
+    DOCKER_CMD="docker compose"
+    if ! $DOCKER_CMD version >/dev/null 2>&1; then
+        DOCKER_CMD="docker-compose"
     fi
-done
+
+    echo "  -> Building and restarting containers with $DOCKER_CMD..."
+    # -f でファイルの場所を指定して実行
+    $DOCKER_CMD -f docker/compose.yml up --build -d
+
+    echo "  -> Cleaning up unused images..."
+    docker image prune -f
+    
+    echo "Docker containers updated and running."
+else
+    # --- systemd 運用の場合 (フォールバック) ---
+    SERVICES=(
+        "autonomous-ai.service"
+        "line-bot.service"
+        "shipos-audio.service"
+        "oled-fan-controller.service"
+        "shipos-watchdog.service"
+        "gui.service"
+    )
+
+    echo "Restarting system services..."
+    for service in "${SERVICES[@]}"; do
+        if systemctl list-unit-files "$service" >/dev/null 2>&1; then
+            echo "  -> Restarting $service..."
+            sudo systemctl restart "$service"
+        else
+            echo "  -> Skipping $service (Not found)"
+        fi
+    done
+fi
 
 echo "=== Update Process Completed Successfully ==="

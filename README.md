@@ -173,7 +173,9 @@ cd /home/pi/BCNOFNe_v2
 chmod +x update_BCNOFNe.sh
 sudo ./update_BCNOFNe.sh
 ```
-このスクリプトを実行すると、最新のタグを取得し、依存関係（requirements.txt）の更新と関連サービスの再起動を自動的に行います。
+このスクリプトを実行すると、最新のタグを取得し、環境に合わせて以下の更新を自動的に行います。
+- **Docker運用の場**: `docker compose up --build -d` による自動ビルドと再起動。
+- **systemd運用の場**: 依存関係（requirements.txt）の更新と、関連サービスの `systemctl restart`。
 
 ### 自動アップデートの設定（cron）
 毎日深夜4時に自動でアップデートをチェックさせるには、crontabに登録します。
