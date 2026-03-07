@@ -1,11 +1,12 @@
-#!/usr/bin/env python3
+��#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-AudioManager（音声統合マネージャー）
-録音/再生/独り言/通知を一括管理し、競合防止を行う
+AudioManager�0�xym��p���q�7�;S�0]~*��0g~x�]~c�]~|��0�0
+��r���s�/��T�Q/�l�g~X�h��/>�YM�g~CRx���l���a���0 �2~+"k�v�7��x�NA�b�g~�[a��_g"
 
-優先度: 会話(1) > 緊急通知(2) > 通常通知(3) > 独り言(4)
-ステート: IDLE / LISTENING / THINKING / SPEAKING
+�j���Nz�f�: ��
+Yi�q�(1) > ����e�>�YM�(2) > >��Xx�x�>�YM�(3) > �l�g~X�h��(4)
+g~y�]~�0�0]~�0 IDLE / LISTENING / THINKING / SPEAKING
 """
 
 import os
@@ -20,25 +21,14 @@ import signal
 from enum import Enum
 from typing import Optional, Dict, Any
 from pathlib import Path
-from config.paths import AI_STATE_FILE, INBOX_FILE, LOG_DIR
 
-# 同パッケージ/他モジュールからインポート
-try:
-    # 実行環境(cwd)が src などの場合
-    from audio.stt_engine import create_stt_engine
-    from audio.tts_engine import create_tts_engine
-    from audio.recorder import Recorder
-    from audio.input_listener import InputListener, Action
-    from audio.monologue_engine import MonologueEngine
-    from audio.system_status import get_system_status_text
-except ImportError:
-    # 実行環境が src/audio などの場合
-    from stt_engine import create_stt_engine
-    from tts_engine import create_tts_engine
-    from recorder import Recorder
-    from input_listener import InputListener, Action
-    from monologue_engine import MonologueEngine
-    from system_status import get_system_status_text
+# 7��_�0]~�0S0]~|�g~x�:~]NI�g~d�]~s�]~4f�0]~�0
+from audio.stt_engine import create_stt_engine
+from audio.tts_engine import create_tts_engine
+from audio.recorder import Recorder
+from audio.input_listener import InputListener, Action
+from audio.monologue_engine import MonologueEngine
+from audio.system_status import get_system_status_text
 
 logger = logging.getLogger(__name__)
 
@@ -58,24 +48,22 @@ class Priority(Enum):
 
 
 class SpeakRequest:
-    """再生リクエスト"""
+    """��T�Q]~j�g~o�g~h�g~y�]~�0""
     def __init__(self, text: str, priority: Priority, volume: float = 0.7,
-                 category: str = "general", speaker_id: int = None):
+                 category: str = "general"):
         self.text = text
         self.priority = priority
         self.volume = volume
         self.category = category
-        self.speaker_id = speaker_id
-        self.created_at = time.time()
 
 
 class AudioManager:
-    """音声統合マネージャー"""
+    """��s���p���q�7�;S�0]~*��0g~x�]~c�]~|�"""
     
     def __init__(self, config: Dict[str, Any]):
         """
         Args:
-            config: config.yamlの内容
+            config: config.yaml:~n���0n�y�
         """
         self.config = config
         self.state = AudioState.IDLE
@@ -84,10 +72,10 @@ class AudioManager:
         self._speak_queue: queue.PriorityQueue = queue.PriorityQueue()
         self._running = False
         
-        # AI状態ファイル（OLED/GUI連携用）
-        self.ai_audio_state_file = AI_STATE_FILE.parent / "ai_audio_state.json"
+        # AI�v���]N�0g~a�g~d�]~k��0�0LED/GUI>�c�3�z��h��0�0
+        self.ai_audio_state_file = "/var/run/ai_audio_state.json"
         
-        # 音量設定
+        # ��s�e�pRh�m����0
         vol_cfg = config.get("volume", {})
         self.conversation_volume = vol_cfg.get("conversation", 0.70)
         self.monologue_volume = vol_cfg.get("monologue", 0.25)
@@ -97,7 +85,7 @@ class AudioManager:
         self.max_volume = vol_cfg.get("max_volume", 0.85)
         self.volume_step = vol_cfg.get("step", 0.05)
         
-        # エンジン初期化
+        # g~h�]~s�g~x�]~s���Df�`���0
         self.stt = None
         self.tts = None
         self.recorder = None
@@ -106,21 +94,21 @@ class AudioManager:
         
         self._init_engines()
         
-        # LLM応答コールバック（外部から設定）
+        # LLM"��am��eU0]~|�]~k�]~��0g~o��0�Nd�Y�:~]NI���m���2Y|��0
         self.llm_callback = None
         
-        # 航海日誌コールバック（外部から設定）
+        # ʕj�l�w�L�e����_U0]~|�]~k�]~��0g~o��0�Nd�Y�:~]NI���m���2Y|��0
         self.logbook_callback = None
     
     def _init_engines(self):
-        """各エンジンを初期化"""
+        """7��0J0]~s�g~x�]~s�g~���0[��n�U"""
         # STT
         try:
             stt_cfg = self.config.get("stt", {})
             self.stt = create_stt_engine(stt_cfg)
             logger.info(f"[AudioManager] STT: {stt_cfg.get('engine', 'whisper_cpp')}")
         except Exception as e:
-            logger.error(f"[AudioManager] STT初期化失敗: {e}")
+            logger.error(f"[AudioManager] STT��Df�`����d�q�(��0 {e}")
         
         # TTS
         try:
@@ -128,7 +116,7 @@ class AudioManager:
             self.tts = create_tts_engine(tts_cfg)
             logger.info(f"[AudioManager] TTS: {tts_cfg.get('engine', 'piper')}")
         except Exception as e:
-            logger.error(f"[AudioManager] TTS初期化失敗: {e}")
+            logger.error(f"[AudioManager] TTS��Df�`����d�q�(��0 {e}")
         
         # Recorder
         rec_cfg = self.config.get("recording", {})
@@ -144,7 +132,6 @@ class AudioManager:
         key_cfg = self.config.get("keys", {})
         self.listener = InputListener(
             device_path=input_cfg.get("device_path", "/dev/input/event12"),
-            device_name=input_cfg.get("device_name"),
             key_config=key_cfg,
             callback=self._on_action,
         )
@@ -159,7 +146,7 @@ class AudioManager:
             enabled=mono_cfg.get("enabled", True),
         )
     
-    # ========== ステート管理 ==========
+    # ========== g~y�]~�0�0]~��n�a���0==========
     
     def _set_state(self, state: AudioState):
         with self._state_lock:
@@ -168,36 +155,19 @@ class AudioManager:
             self._write_state()
     
     def _write_state(self):
-        """状態をファイルに書き出し（OLED/GUI連携用）"""
+        """�v���]NR�]~�C0g~d�]~k�:~k�V�x�:~�i�0:~�f|��0LED/GUI>�c�3�z��h��0�0""
         try:
             import json
-            mode = "HYB"
-            if hasattr(self.tts, 'mode'):
-                mode = self.tts.mode
-
             with open(self.ai_audio_state_file, 'w') as f:
-                json.dump({
-                    "state": self.state.value,
-                    "voice_mode": mode
-                }, f)
-                
-            # もし `ai_state.json` もあれば、そこに `voice_mode` を追記する
-            # oled_fan_controller は基本 `ai_state.json` から読むため。
-            if AI_STATE_FILE.exists():
-                with open(AI_STATE_FILE, "r", encoding="utf-8") as as_f:
-                     as_data = json.load(as_f)
-                as_data["voice_mode"] = mode
-                with open(AI_STATE_FILE, "w", encoding="utf-8") as as_f:
-                     json.dump(as_data, as_f, ensure_ascii=False)
-                     
+                json.dump({"state": self.state.value}, f)
         except Exception:
             pass
     
-    # ========== アクションハンドラ ==========
+    # ========== g~b�g~o�g~w�]~g�]~s�]~
+N�]~�\� ==========
     
     def _on_action(self, action: str):
-        """入力リスナーからのアクションを処理"""
-        logger.info(f"[AudioManager] [AUDIO_DEBUG] Action Received: {action}")
+        """�e�	�^�g~y�]~��0:~]NI�:~n�g~b�g~o�g~w�]~g�]~s�g~���0��0""
         handlers = {
             Action.TALK_PRESS: self._handle_talk_press,
             Action.TALK_RELEASE: self._handle_talk_release,
@@ -207,50 +177,39 @@ class AudioManager:
             Action.EMERGENCY_STOP: self._handle_emergency_stop,
             Action.VOLUME_UP: self._handle_volume_up,
             Action.VOLUME_DOWN: self._handle_volume_down,
-            Action.VOICE_MODE_NURSE: self._handle_voice_mode_nurse,
-            Action.VOICE_MODE_OPENAI: self._handle_voice_mode_openai,
-            Action.VOICE_MODE_HYBRID: self._handle_voice_mode_hybrid,
-            Action.VOICE_STATUS: self._handle_voice_status,
         }
         handler = handlers.get(action)
         if handler:
             handler()
-        else:
-            logger.warning(f"[AudioManager] [AUDIO_DEBUG] Unhandled Action: {action}")
     
     def _handle_talk_press(self):
-        """F13押下: 録音開始"""
-        logger.info("[AudioManager] [AUDIO_DEBUG] _handle_talk_press executed.")
+        """F13�|�s��0 ��r���s���Sg��0""
         if self.state == AudioState.SPEAKING:
-            logger.warning("[AudioManager] [AUDIO_DEBUG] SPEAKING state prevents new recording.")
-            return  # 再生中は録音禁止
+            return  # ��T�Qs�m�:~o���r���s�V�5"m�b�
         
         self._set_state(AudioState.LISTENING)
         self.recorder.start()
     
     def _handle_talk_release(self):
-        """F13リリース: 録音停止 → STT → LLM → TTS"""
-        logger.info("[AudioManager] [AUDIO_DEBUG] _handle_talk_release executed.")
+        """F13]~j�]~j�]~|�g~y�: ��r���s�ۆ�am�b� �z�0STT �z�0LLM �z�0TTS"""
         if self.state != AudioState.LISTENING:
-            logger.warning("[AudioManager] [AUDIO_DEBUG] Not LISTENING state, ignored.")
             return
         
         wav_path = self.recorder.stop()
         if not wav_path:
-            logger.error("[AudioManager] [AUDIO_DEBUG] Recorder stopped but no WAV generated.")
             self._set_state(AudioState.IDLE)
             fail_msg = self.config.get("failsafe", {}).get(
-                "stt_fail_message", "聞き取れんかった、ごめんマスター"
+                "stt_fail_message", "���i3 ?��`L�g~���:~c�:~�n�"�g~"S�]~�i[0g~�]~|�"
             )
             self.speak(fail_msg, Priority.TALK, self.conversation_volume)
             return
         
-        # バックグラウンドで処理
+        # ]~��0g~o�g~p�]~i�g~f�]~s�]~�\0�f���0
         threading.Thread(target=self._process_talk, args=(wav_path,), daemon=True).start()
     
     def _process_talk(self, wav_path: str):
-        """会話処理パイプライン: STT → LLM → TTS"""
-        logger.info(f"[AudioManager] [AUDIO_DEBUG] Processing Talk pipeline with {wav_path}")
+        """��
+Yi�q��f���0�0g~d�]~�R�g~d�]~s�: STT �z�0LLM �z�0TTS"""
         try:
             # STT
             self._set_state(AudioState.THINKING)
@@ -258,185 +217,112 @@ class AudioManager:
             if self.stt:
                 text = self.stt.transcribe(wav_path)
             
-            # 一時ファイル削除
+            # s��N��0�0g~a�g~d�]~k��O�R
             try:
                 os.remove(wav_path)
             except Exception:
                 pass
             
             if not text:
-                logger.error("[AudioManager] [AUDIO_DEBUG] STT pipeline returned empty text.")
                 fail_msg = self.config.get("failsafe", {}).get(
-                    "stt_fail_message", "聞き取れんかった、ごめんマスター"
+                    "stt_fail_message", "���i3 ?��`L�g~���:~c�:~�n�"�g~"S�]~�i[0g~�]~|�"
                 )
                 self.speak(fail_msg, Priority.TALK, self.conversation_volume)
                 return
             
-            logger.info(f"[AudioManager] 認識: {text}")
+            logger.info(f"[AudioManager] ��]m��0 {text}")
             
-            # システム全体のインボックスに送信 (LLM回答用)
-            inbox_file = INBOX_FILE
-            try:
-                import json as _json
-                event_data = {
-                    "type": "query",
-                    "text": text,
-                    "user_id": "voice_ctrl",
-                    "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S")
-                }
-                os.makedirs(os.path.dirname(inbox_file), exist_ok=True)
-                with open(inbox_file, 'a', encoding='utf-8') as f:
-                    f.write(_json.dumps(event_data, ensure_ascii=False) + "\n")
-                
-                logger.info(f"[AudioManager] [AUDIO_DEBUG] Inbox Send OK: {text}")
-                
-                self._set_state(AudioState.IDLE)
-                
-            except Exception as e:
-                logger.error(f"[AudioManager] インボックス送信エラー: {e}")
-                self.speak("うーん、ちょっと頭が回らんばい。ごめんマスター", Priority.TALK, self.conversation_volume)
-                self._set_state(AudioState.IDLE)
+            # LLM"��am��0
+            response = ""
+            if self.llm_callback:
+                try:
+                    response = self.llm_callback(text)
+                except Exception as e:
+                    logger.error(f"[AudioManager] LLMg~h�]~i�]~|�: {e}")
+                    response = ":~�0�0g~���"�%g~�0�%:~h�g~h�]~i�]~|�:~�`�0:~�n)":~�n�2~�0�g~"S�]~�i[0g~�]~|�"
+            else:
+                response = f"2~��text}2~*��%:~f����:~c�:~�n�02~�0z��0g�c�:~p�:~�0|��0
+            
+            # TTS��T�Q
+            self.speak(response, Priority.TALK, self.conversation_volume)
             
         except Exception as e:
-            logger.error(f"[AudioManager] 会話処理エラー: {e}")
+            logger.error(f"[AudioManager] ��
+Yi�q��f���0J0]~i�]~|�: {e}")
             self._set_state(AudioState.IDLE)
     
     def _handle_monologue_toggle(self):
-        """F14: 独り言ミュートトグル"""
+        """F14: �l�g~X�h��]~�n�]~|�]~;S�0g~p�]~k�"""
         if self.monologue:
             muted = self.monologue.toggle_mute()
-            msg = "独り言ミュートしたよ" if muted else "独り言再開するね"
+            msg = "�l�g~X�h��]~�n�]~|�]~;S �:~�nH�" if muted else "�l�g~X�h����WU^:~6TK�:~m�"
             self.speak(msg, Priority.NOTIFICATION, self.notification_volume)
     
     def _handle_status_read(self):
-        """F15: システム状態読み上げ"""
-        logger.info("[AudioManager] [AUDIO_DEBUG] Status read requested.")
-        start_time = time.time()
+        """F15: g~w�g~y�]~�0��v����sj�m�:~�s����"""
         text = get_system_status_text()
-        acquisition_time = time.time() - start_time
-        logger.info(f"[LATENCY] F15 情報取得時間: {acquisition_time:.3f}秒")
         self.speak(text, Priority.NOTIFICATION, self.conversation_volume)
     
     def _handle_logbook(self):
-        """F16: 航海日誌"""
+        """F16: ʕj�l�w�L�e����0""
         if self.logbook_callback:
             try:
                 entry = self.logbook_callback()
-                self.speak(f"航海日誌に記録。{entry}", Priority.NOTIFICATION, self.conversation_volume)
+                self.speak(f"ʕj�l�w�L�e����_�!��,Px�2~�0entry}", Priority.NOTIFICATION, self.conversation_volume)
             except Exception as e:
-                self.speak("日誌の記録にエラーが出たよ", Priority.NOTIFICATION, self.conversation_volume)
+                self.speak("L�e����_�0��,Px�:~k�g~h�]~i�]~|�:~�`�0:~�nH�", Priority.NOTIFICATION, self.conversation_volume)
         else:
-            self.speak("航海日誌機能はまだ準備中ばい", Priority.NOTIFICATION, self.conversation_volume)
+            self.speak("ʕj�l�w�L�e����hi��n�0:~o�:~~�:~������Y�s�m�:~p�:~�0, Priority.NOTIFICATION, self.conversation_volume)
     
     def _handle_emergency_stop(self):
-        """F17: 緊急停止"""
-        self.speak("緊急停止するね、マスター", Priority.EMERGENCY, self.emergency_volume)
-        # 少し待って発話完了を待つ
+        """F17: ����e�ۆ�am�b�"""
+        self.speak("����e�ۆ�am�b�:~6TK�:~m�2~"�0g~y�g~�]~|�", Priority.EMERGENCY, self.emergency_volume)
+        # Ƈ�N ���0�%:~f��z���q����_z��0R���0�%
         time.sleep(2)
         try:
             subprocess.run(
                 ["sudo", "systemctl", "stop", "autonomous-ai.service"],
                 timeout=10
             )
-            logger.warning("[AudioManager] 緊急停止実行")
+            logger.warning("[AudioManager] ����e�ۆ�am�b����na��0)
         except Exception as e:
-            logger.error(f"[AudioManager] 緊急停止エラー: {e}")
+            logger.error(f"[AudioManager] ����e�ۆ�am�b�g~h�]~i�]~|�: {e}")
     
     def _handle_volume_up(self):
-        """ノブ: 音量UP"""
+        """]~1_�0: ��s�e�K�P"""
         self._adjust_volume(self.volume_step)
     
     def _handle_volume_down(self):
-        """ノブ: 音量DOWN"""
+        """]~1_�0: ��s�e�aOWN"""
         self._adjust_volume(-self.volume_step)
     
     def _adjust_volume(self, delta: float):
-        """ALSA(amixer)経由で音量調整"""
+        """wpctl:~g���s�e�pRj��(�t�"""
         try:
-            device = self.config.get("playback", {}).get("device", "default")
-            # aplayなどの-D値が plughw:3,0 のような場合、カード番号を抽出
-            card_arg = []
-            if "hw:" in device or "plughw:" in device:
-                import re
-                m = re.search(r'(\d+)', device)
-                if m:
-                    card_arg = ["-c", m.group(1)]
-            
-            # MasterかSpeakerか判断が難しいため、通常はそのままのコマンドか単純に "Master" を狙う。
-            # SoundBlasterなどは "Speaker" の場合もあるが、一旦汎用的な Master とする。
-            # 引数形式: amixer -c 3 sset Master 5%+
-            step_pct = int(abs(delta) * 100)
-            sign = "+" if delta > 0 else "-"
-            
-            cmd = ["amixer"] + card_arg + ["sset", "Master", f"{step_pct}%{sign}"]
-            
-            subprocess.run(
-                cmd,
-                timeout=3,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL
-            )
-        except Exception as e:
-            logger.error(f"[AudioManager] 音量調整エラー(amixer): {e}")
-            
-    def _handle_voice_mode_nurse(self):
-        """F19: 音声モードをNURSE固定にする"""
-        if hasattr(self.tts, 'mode'):
-            self.tts.mode = "NURSE"
-            self._write_state()
-            self.speak("ナースロボ固定モードに切り替わったよ", Priority.NOTIFICATION, self.conversation_volume)
-
-    def _handle_voice_mode_openai(self):
-        """F20: 音声モードをOPENAI固定にする"""
-        if hasattr(self.tts, 'mode'):
-            self.tts.mode = "OPENAI"
-            self._write_state()
-            self.speak("予備の音声エンジンに切り替えました", Priority.NOTIFICATION, self.conversation_volume)
-
-    def _handle_voice_mode_hybrid(self):
-        """F21: 音声モードをHYBRIDにする"""
-        if hasattr(self.tts, 'mode'):
-            self.tts.mode = "HYBRID"
-            self._write_state()
-            self.speak("ハイブリッドモードに戻ったよ", Priority.NOTIFICATION, self.conversation_volume)
-            
-    def _handle_voice_status(self):
-        """F22: 音声モードのステータスを読み上げる"""
-        if hasattr(self.tts, 'mode'):
-            mode = self.tts.mode
-            if mode == "NURSE":
-                 self.speak("現在の音声モードはナース固定ばい", Priority.NOTIFICATION, self.conversation_volume)
-            elif mode == "OPENAI":
-                 self.speak("現在の音声モードは予備のオープンAIです", Priority.NOTIFICATION, self.conversation_volume)
+            if delta > 0:
+                subprocess.run(
+                    ["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@",
+                     f"{abs(delta):.2f}+"],
+                    timeout=3
+                )
             else:
-                 self.speak("現在の音声モードはハイブリッドだよ", Priority.NOTIFICATION, self.conversation_volume)
-        else:
-            self.speak("ハイブリッドTTSは未設定だよ", Priority.NOTIFICATION, self.conversation_volume)
-        
-    # ========== 再生 ==========
+                subprocess.run(
+                    ["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@",
+                     f"{abs(delta):.2f}-"],
+                    timeout=3
+                )
+        except Exception as e:
+            logger.error(f"[AudioManager] ��s�e�pRj��(�t�g~h�]~i�]~|�: {e}")
     
-    def _clean_for_speech(self, text: str) -> str:
-        """読み上げ用にテキストをクリーニングする"""
-        import re
-        # 簡単な記号の除去
-        text = re.sub(r'[⚠️✅❌⏹️🚀🗣️🔊🔇📊🔄🏥📔💬🧠💰🚨🛑😎😊🥶😗😨🥵😤]', '', text)
-        text = text.replace("===", "").replace("---", "")
-        text = text.replace("\n", "。")
-        text = re.sub(r'。+', '。', text)
-        return text.strip()
+    # ========== ��T�Q ==========
     
     def speak(self, text: str, priority: Priority = Priority.NOTIFICATION,
               volume: float = 0.5):
-        """テキストを音声再生キューに追加"""
-        clean_text = self._clean_for_speech(text)
-        if not clean_text:
-            return  # クリーニングして空になったら読まない
-            
-        logger.info(f"[AudioManager] [AUDIO_DEBUG] Adding speak to queue: {clean_text}")
-        self._speak_queue.put((priority.value, time.time(), SpeakRequest(clean_text, priority, volume)))
+        """]~�0O0g~y�]~;SR���s���p���T�Qg~m�]~e�]~|�:~k��}�	���"""
+        self._speak_queue.put((priority.value, time.time(), SpeakRequest(text, priority, volume)))
     
     def _speak_worker(self):
-        """再生ワーカースレッド"""
+        """��T�Q]~o�]~|�g~k�]~|�g~y�]~l�]~�0�0"""
         while self._running:
             try:
                 _, _, req = self._speak_queue.get(timeout=1)
@@ -447,69 +333,36 @@ class AudioManager:
                 self._do_speak(req)
     
     def _do_speak(self, req: SpeakRequest):
-        """実際のTTS + 再生"""
-        logger.info(f"[AudioManager] [AUDIO_DEBUG] _do_speak invoked for text: {req.text}")
+        """���nW:~n�TTS + ��T�Q"""
         if not self.tts:
-            logger.warning("[AudioManager] [AUDIO_DEBUG] TTSエンジンなし")
+            logger.warning("[AudioManager] TTSg~h�]~s�g~x�]~s�:~j�:~�0)
             return
         
         prev_state = self.state
         self._set_state(AudioState.SPEAKING)
         
         try:
-            # WAV生成
+            # WAV��n�0
             fd, wav_path = tempfile.mkstemp(suffix=".wav", prefix="tts_")
             os.close(fd)
             
-            logger.info(f"[AudioManager] [AUDIO_DEBUG] synthesizing TTS -> {wav_path}")
-            
-            tts_start = time.time()
-            # 音声バリエーションの指定（Voicevoxのみ対応）
-            try:
-                if hasattr(self.tts, 'speaker_id') and req.speaker_id is not None:
-                    original_id = self.tts.speaker_id
-                    self.tts.speaker_id = req.speaker_id
-                    success = self.tts.synthesize(req.text, wav_path)
-                    self.tts.speaker_id = original_id
-                else:
-                    success = self.tts.synthesize(req.text, wav_path)
-            except Exception as e:
-                logger.error(f"[AudioManager] [AUDIO_DEBUG] synthesize method error: {e}")
-                success = False
-            
-            tts_time = time.time() - tts_start
-            logger.info(f"[LATENCY] TTS生成時間: {tts_time:.3f}秒 (text_len={len(req.text)})")
-                
+            success = self.tts.synthesize(req.text, wav_path)
             if not success:
-                logger.error("[AudioManager] [AUDIO_DEBUG] TTS合成失敗")
+                logger.warning("[AudioManager] TTS7��W�0��q�(��0)
                 self._set_state(AudioState.IDLE)
                 return
             
-            # 音量設定
+            # ��s�e�pRh�m����0
             try:
-                # wpctlではなくamixerを使用（systemdヘッドレス対策）
                 vol = min(req.volume, self.max_volume)
-                device = self.config.get("playback", {}).get("device", "default")
-                card_arg = []
-                if "hw:" in device or "plughw:" in device:
-                    import re
-                    m = re.search(r'(\d+)', device)
-                    if m:
-                        card_arg = ["-c", m.group(1)]
-                
-                vol_pct = int(vol * 100)
-                cmd = ["amixer"] + card_arg + ["sset", "Master", f"{vol_pct}%"]
-                
                 subprocess.run(
-                    cmd,
-                    timeout=3,
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL
+                    ["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", f"{vol:.2f}"],
+                    timeout=3
                 )
-            except Exception as e:
-                logger.error(f"[AudioManager] [AUDIO_DEBUG] volume amixer error: {e}")
+            except Exception:
+                pass
             
-            # ステレオ変換 + 再生
+            # g~y�]~�0�g~j���;u� + ��T�Q
             play_path = wav_path
             playback_cfg = self.config.get("playback", {})
             device = playback_cfg.get("device", "default")
@@ -526,32 +379,23 @@ class AudioManager:
                     )
                     if os.path.exists(stereo_path):
                         play_path = stereo_path
-                except Exception as e:
-                    logger.error(f"[AudioManager] [AUDIO_DEBUG] stereo conversion error: {e}")
+                except Exception:
+                    pass  # ��;u䒟�q�(��s�Q:~o�]~b�]~1_�]~k�:~n�:~~�:~~���T�Q
             
-            # 再生
+            # ��T�Q
             aplay_cmd = ["aplay"]
             if device != "default":
                 aplay_cmd.extend(["-D", device])
             aplay_cmd.append(play_path)
             
-            playback_wait = time.time() - req.created_at
-            logger.info(f"[LATENCY] 再生開始までの待機時間: {playback_wait:.3f}秒 (キュー待機含む)")
-            
-            logger.info(f"[AudioManager] [AUDIO_DEBUG] executing aplay: {' '.join(aplay_cmd)}")
-            res = subprocess.run(
+            subprocess.run(
                 aplay_cmd,
                 timeout=30,
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
             )
             
-            if res.returncode != 0:
-                 logger.error(f"[AudioManager] [AUDIO_DEBUG] aplay failed with returncode {res.returncode}")
-            else:
-                 logger.info("[AudioManager] [AUDIO_DEBUG] aplay playback finished successfully.")
-            
-            # 一時ファイル削除
+            # s��N��0�0g~a�g~d�]~k��O�R
             for p in [wav_path, wav_path.replace(".wav", "_stereo.wav")]:
                 try:
                     if os.path.exists(p):
@@ -560,14 +404,14 @@ class AudioManager:
                     pass
             
         except Exception as e:
-            logger.error(f"[AudioManager] [AUDIO_DEBUG] 再生エラー: {e}")
+            logger.error(f"[AudioManager] ��T�Qg~h�]~i�]~|�: {e}")
         finally:
             self._set_state(AudioState.IDLE)
     
-    # ========== 独り言チェック ==========
+    # ========== �l�g~X�h��]~"I0]~�0Q0 ==========
     
     def _monologue_worker(self):
-        """独り言ワーカースレッド"""
+        """�l�g~X�h��]~o�]~|�g~k�]~|�g~y�]~l�]~�0�0"""
         while self._running:
             try:
                 if self.monologue and self.state == AudioState.IDLE:
@@ -580,49 +424,41 @@ class AudioManager:
                         self.speak(text, Priority.MONOLOGUE, vol)
                         logger.info(f"[Monologue] {text}")
             except Exception as e:
-                logger.error(f"[Monologue] エラー: {e}")
+                logger.error(f"[Monologue] g~h�]~i�]~|�: {e}")
             
-            time.sleep(10)  # 10秒間隔でチェック
+            time.sleep(10)  # 10X�^�O뚐e0]~"I0]~�0Q0
     
-    # ========== LINE コマンド受信 ==========
+    # ========== LINE g~s�]~�i�]~YrsY�a� ==========
     
     AUDIO_CMD_FILE = "/tmp/shipos_audio_cmd.json"
     
     def _line_cmd_worker(self):
-        """LINE音声コマンドポーリングワーカー"""
+        """LINE��s���p�g~s�]~�i�]~�\�0]~|�]~j�]~s�g~p�]~o�]~|�g~k�]~|�"""
         import json as _json
         last_timestamp = ""
-        logger.info(f"[LINE CMD] ワーカー開始: 監視ファイル={self.AUDIO_CMD_FILE}")
         
         while self._running:
             try:
                 if os.path.exists(self.AUDIO_CMD_FILE):
-                    try:
-                        with open(self.AUDIO_CMD_FILE, 'r', encoding='utf-8') as f:
-                            cmd = _json.load(f)
-                        
-                        ts = cmd.get("timestamp", "")
-                        if ts != last_timestamp:
-                            last_timestamp = ts
-                            logger.info(f"[LINE CMD] コマンド受信: {cmd.get('action')}")
-                            self._handle_line_cmd(cmd)
-                            
-                        # 処理済みファイルを削除
-                        if os.path.exists(self.AUDIO_CMD_FILE):
+                    with open(self.AUDIO_CMD_FILE, 'r', encoding='utf-8') as f:
+                        cmd = _json.load(f)
+                    
+                    ts = cmd.get("timestamp", "")
+                    if ts != last_timestamp:
+                        last_timestamp = ts
+                        self._handle_line_cmd(cmd)
+                        # �f���0x�;S)"]~�C0g~d�]~k�g~���p�d�
+                        try:
                             os.remove(self.AUDIO_CMD_FILE)
-                            
-                    except _json.JSONDecodeError:
-                        # ファイル書き込み中の可能性があるので少し待つ
-                        time.sleep(0.5)
-                    except Exception as e:
-                        logger.error(f"[LINE CMD] ファイル処理エラー: {e}")
+                        except Exception:
+                            pass
             except Exception as e:
-                logger.error(f"[LINE CMD] 周期処理エラー: {e}")
+                logger.error(f"[LINE CMD] g~h�]~i�]~|�: {e}")
             
-            time.sleep(0.5)  # 0.5秒間隔でポーリング
+            time.sleep(2)  # 2X�^�O뚐e0]~4f�0]~j�]~s�g~p�
     
     def _handle_line_cmd(self, cmd: dict):
-        """LINEコマンドを処理"""
+        """LINEg~s�]~�i�]~�\R��f���0""
         action = cmd.get("action", "")
         params = cmd.get("params", {})
         
@@ -630,17 +466,17 @@ class AudioManager:
             text = params.get("text", "")
             if text:
                 self.speak(text, Priority.NOTIFICATION, self.conversation_volume)
-                logger.info(f"[LINE CMD] [AUDIO_DEBUG] 読み上げリクエスト: {text}")
+                logger.info(f"[LINE CMD] ��m�:~�s����: {text}")
         
         elif action == "monologue_mute":
             if self.monologue:
                 self.monologue.muted = True
-                self.speak("独り言ミュートしたよ", Priority.NOTIFICATION, self.notification_volume)
+                self.speak("�l�g~X�h��]~�n�]~|�]~;S �:~�nH�", Priority.NOTIFICATION, self.notification_volume)
         
         elif action == "monologue_unmute":
             if self.monologue:
                 self.monologue.muted = False
-                self.speak("独り言再開するね", Priority.NOTIFICATION, self.notification_volume)
+                self.speak("�l�g~X�h����WU^:~6TK�:~m�", Priority.NOTIFICATION, self.notification_volume)
         
         elif action == "status_read":
             text = get_system_status_text()
@@ -648,77 +484,42 @@ class AudioManager:
         
         elif action == "change_voice":
             voice = params.get("voice", "nova")
-            if self.tts:
-                try:
-                    # 数値ならVoicevox/Piper用
-                    speaker_id = int(voice)
-                    if hasattr(self.tts, 'speaker_id'):
-                        self.tts.speaker_id = speaker_id
-                        self.speak(f"声を変更しました", Priority.NOTIFICATION, self.notification_volume)
-                        logger.info(f"[LINE CMD] 声変更 (ID): {speaker_id}")
-                except ValueError:
-                    # 文字列ならOpenAI用等
-                    if hasattr(self.tts, 'voice'):
-                        self.tts.voice = voice
-                        self.speak(f"声を{voice}に変えたよ", Priority.NOTIFICATION, self.notification_volume)
-                        logger.info(f"[LINE CMD] 声変更 (Name): {voice}")
-                        
-        elif action == "voice_mode_nurse":
-            self._handle_voice_mode_nurse()
-            
-        elif action == "voice_mode_openai":
-            self._handle_voice_mode_openai()
-            
-        elif action == "voice_mode_hybrid":
-            self._handle_voice_mode_hybrid()
-            
-        elif action == "voice_status":
-            self._handle_voice_status()
+            if self.tts and hasattr(self.tts, 'voice'):
+                self.tts.voice = voice
+                self.speak(f"��p�g~\uvoice}:~k����\4":~�nH�", Priority.NOTIFICATION, self.notification_volume)
+                logger.info(f"[LINE CMD] ��p���;u�\: {voice}")
     
-    # ========== ライフサイクル ==========
+    # ========== ]~i�g~d�]~�W0g~d�g~o�]~k� ==========
     
     def start(self):
-        """AudioManager起動"""
+        """AudioManagerM�w���0""
         self._running = True
         
-        # 入力リスナー開始
+        # �e�	�^�g~y�]~��0��Sg��0
         if self.listener:
             self.listener.start()
         
-        # 再生ワーカー
+        # ��T�Q]~o�]~|�g~k�]~|�
         threading.Thread(target=self._speak_worker, daemon=True).start()
         
-        # 独り言ワーカー
+        # �l�g~X�h��]~o�]~|�g~k�]~|�
         threading.Thread(target=self._monologue_worker, daemon=True).start()
         
-        # LINEコマンドポーリング
+        # LINEg~s�]~�i�]~�\�0]~|�]~j�]~s�g~p�
         threading.Thread(target=self._line_cmd_worker, daemon=True).start()
         
-        logger.info("[AudioManager] [AUDIO_DEBUG] AudioManager Started Successfully.")
-        self.speak("あゆにゃん起動したばい。おはよう、マスター", Priority.NOTIFICATION, self.notification_volume)
+        logger.info("[AudioManager] M�w���Rn��_z��0)
+        self.speak(":~�0F�:~k�g~�0S�M�w�����0@&:~o�g~;Sg"2~"�0g~y�g~�]~|�", Priority.NOTIFICATION, self.notification_volume)
     
     def stop(self):
-        """AudioManager停止"""
-        # シャットダウン時の音声演出
-        logger.info("[AudioManager] シャットダウンシーケンス開始（音声再生待機）")
-        self.speak("本日の航海ばおしまいにするけんね。お疲れ様、マスター", Priority.EMERGENCY, self.notification_volume)
-        
-        # キューが空になるまで待機（最大10秒）
-        wait_start = time.time()
-        while not self._speak_queue.empty() and (time.time() - wait_start) < 10.0:
-            time.sleep(0.5)
-            
-        # 現在再生中の音声が完了するまでロック取得で待機
-        with self._speak_lock:
-            pass
-            
+        """AudioManagerۆ�am�b�"""
         self._running = False
         if self.listener:
             self.listener.stop()
-        logger.info("[AudioManager] 停止完了")
+        logger.info("[AudioManager] ۆ�am�b�")
     
     def run_forever(self):
-        """永久ループ（systemd用）"""
+        """L�x�u��0�]~|�]~�f|��0ystemd�h��0�0""
         self.start()
         try:
             while self._running:
@@ -729,17 +530,17 @@ class AudioManager:
             self.stop()
 
 
-# ========== エントリーポイント ==========
+# ========== g~h�]~s�]~;S�]~|�]~4fF0]~s�]~�0==========
 
 def main():
-    """systemd起動用"""
+    """systemdM�w��UaQu"""
     import yaml
     
     logging.basicConfig(
         level=logging.INFO,
         format='[%(asctime)s] [%(levelname)s] %(name)s: %(message)s',
         handlers=[
-            logging.FileHandler(LOG_DIR / "audio.log"),
+            logging.FileHandler("/home/pi/autonomous_ai/logs/audio.log"),
             logging.StreamHandler(),
         ]
     )

@@ -1,8 +1,8 @@
-#!/usr/bin/env python3
+��#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-STTエンジン（音声認識）抽象化 + 実装
-whisper.cpp（オフライン優先） / Whisper API（フォールバック）
+STTg~h�]~s�g~x�]~s��0�xym��p���]m�GP|�;uSkΖa����0+ ���nc��0
+whisper.cpp�0;SL0]~��g~d�]~s��j��(�|��0/ Whisper API�0;S�0g~i�]~|�]~k�]~��0g~o��0�0
 """
 
 import os
@@ -17,24 +17,24 @@ logger = logging.getLogger(__name__)
 
 
 class STTEngine(ABC):
-    """STTエンジン抽象基底クラス"""
+    """STTg~h�]~s�g~x�]~s��}�Ζa�S�z���Q0]~i�g~y�"""
     
     @abstractmethod
     def transcribe(self, wav_path: str) -> str:
         """
-        WAVファイルをテキストに変換
+        WAV]~�C0g~d�]~k�g~uP�0g~m�g~y�]~;S�!��;u�
         
         Args:
-            wav_path: 録音WAVファイルパス
+            wav_path: ��r���s�WAV]~�C0g~d�]~k�]~�N[0
             
         Returns:
-            認識テキスト（空文字列=認識失敗）
+            ��]m�%P�0g~m�g~y�]~(�|���i�z�A��0m�`�0=��]m�Od�q�(��f|��0
         """
         pass
 
 
 class WhisperCppSTT(STTEngine):
-    """whisper.cpp ローカルSTT"""
+    """whisper.cpp ]~m�]~|�g~k�]~k�STT"""
     
     def __init__(self, binary: str, model: str, language: str = "ja", threads: int = 4):
         self.binary = binary
@@ -48,7 +48,7 @@ class WhisperCppSTT(STTEngine):
             raise FileNotFoundError(f"whisper model not found: {model}")
     
     def transcribe(self, wav_path: str) -> str:
-        """whisper.cppでテキスト化"""
+        """whisper.cpp:~g�]~�0O0g~y�]~�N�U"""
         start = time.time()
         try:
             result = subprocess.run(
@@ -65,9 +65,9 @@ class WhisperCppSTT(STTEngine):
             )
             
             elapsed = time.time() - start
-            logger.info(f"[STT] whisper.cpp 処理時間: {elapsed:.1f}秒")
+            logger.info(f"[STT] whisper.cpp �f���0�Q��0 {elapsed:.1f}X��0)
             
-            # 出力テキストファイルを読む
+            # �z�	�^�0g~m�g~y�]~;S�0g~a�g~d�]~k�g~�[j�m�g~�
             txt_path = wav_path + ".txt"
             if os.path.exists(txt_path):
                 with open(txt_path, 'r', encoding='utf-8') as f:
@@ -77,26 +77,26 @@ class WhisperCppSTT(STTEngine):
             
             # stdout fallback
             text = result.stdout.strip()
-            # whisper.cppの出力からテキスト部分を抽出
+            # whisper.cpp:~n��z�	�^�g~�\�0g~m�g~y�]~�x����0R��}��z�
             lines = [l.strip() for l in text.split('\n') if l.strip() and not l.startswith('[')]
             return " ".join(lines)
             
         except subprocess.TimeoutExpired:
-            logger.error("[STT] whisper.cpp タイムアウト")
+            logger.error("[STT] whisper.cpp g~�g~d�]~��g~b�g~f�]~�0)
             return ""
         except Exception as e:
-            logger.error(f"[STT] whisper.cpp エラー: {e}")
+            logger.error(f"[STT] whisper.cpp g~h�]~i�]~|�: {e}")
             return ""
 
 
 class WhisperAPISTT(STTEngine):
-    """OpenAI Whisper API STT（フォールバック）"""
+    """OpenAI Whisper API STT�0;S�0g~i�]~|�]~k�]~��0g~o��0�0""
     
     def __init__(self, model: str = "whisper-1"):
         self.model = model
     
     def transcribe(self, wav_path: str) -> str:
-        """Whisper APIでテキスト化"""
+        """Whisper API:~g�]~�0O0g~y�]~�N�U"""
         try:
             import openai
             client = openai.OpenAI()
@@ -110,19 +110,19 @@ class WhisperAPISTT(STTEngine):
             return result.text.strip()
             
         except Exception as e:
-            logger.error(f"[STT] Whisper API エラー: {e}")
+            logger.error(f"[STT] Whisper API g~h�]~i�]~|�: {e}")
             return ""
 
 
 def create_stt_engine(config: dict) -> STTEngine:
-    """設定からSTTエンジンを生成"""
+    """��m����X�g~UTTg~h�]~s�g~x�]~s�g~$X�Q��0""
     engine_type = config.get("engine", "whisper_cpp")
     
     if engine_type == "whisper_cpp":
         cfg = config.get("whisper_cpp", {})
         return WhisperCppSTT(
-            binary=cfg.get("binary", "/app/whisper.cpp/main"),
-            model=cfg.get("model", "/app/whisper.cpp/models/ggml-tiny.bin"),
+            binary=cfg.get("binary", "/home/pi/whisper.cpp/main"),
+            model=cfg.get("model", "/home/pi/whisper.cpp/models/ggml-tiny.bin"),
             language=cfg.get("language", "ja"),
             threads=cfg.get("threads", 4),
         )
@@ -130,4 +130,4 @@ def create_stt_engine(config: dict) -> STTEngine:
         cfg = config.get("whisper_api", {})
         return WhisperAPISTT(model=cfg.get("model", "whisper-1"))
     else:
-        raise ValueError(f"未知のSTTエンジン: {engine_type}")
+        raise ValueError(f"[�j�O�e�:~n�STTg~h�]~s�g~x�]~s�: {engine_type}")
