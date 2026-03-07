@@ -26,7 +26,7 @@ from version import get_version
 try:
     from hardware.oled_display import OLEDDisplay
     OLED_DRIVER_AVAILABLE = True
-except ImportError as e:
+except (ImportError, ModuleNotFoundError) as e:
     OLED_DRIVER_AVAILABLE = False
     logger.debug(f"OLED import error: {e}")
 
