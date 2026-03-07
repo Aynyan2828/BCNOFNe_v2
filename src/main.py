@@ -14,8 +14,15 @@ import time
 import signal
 import json
 import threading
+import logging
 from datetime import datetime
 from typing import Optional
+
+from config.paths import DATA_DIR, LOG_DIR, BASE_DIR, ensure_dirs, ENGINE_DATA_DIR, DIARY_DIR, INBOX_FILE, CACHE_DIR
+from version import get_full_version_string
+
+# 起動ディレクトリを確保
+ensure_dirs()
 
 # 環境変数チェック
 required_env_vars = [
