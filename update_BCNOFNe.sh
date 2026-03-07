@@ -40,7 +40,9 @@ fi
 # --- Python依存関係の更新 (ホスト側) ---
 if [ -f "requirements.txt" ]; then
     echo "Updating Python dependencies (host)..."
-    python3 -m pip install --upgrade -r requirements.txt
+    # ラズパイOS (Debian Bookworm以降) の PEP 668 対応として --break-system-packages を付与
+    # 失敗しても Docker の更新を妨げないように || true を追加
+    python3 -m pip install --upgrade -r requirements.txt --break-system-packages 2>/dev/null || echo "  -> Using existing host dependencies (Skip system-wide update)"
 fi
 
 # --- Docker Compose 運用の場合 ---
