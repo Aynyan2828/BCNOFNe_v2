@@ -41,7 +41,7 @@ tts:
     openai_model: "tts-1"
     openai_voice: "shimmer"  # 萌え寄り女性ボイス
   voicevox:
-    api_url: "http://127.0.0.1:50021"   # Docker host network 経由
+    api_url: "http://voicevox:50021"   # Docker bridge network 経由
     speaker_id: 47         # 47=ナースロボ＿タイプT（ノーマル）
     speed: 1.0
     # speaker_id一覧:

@@ -368,14 +368,17 @@ class AudioManager:
             step_pct = int(abs(delta) * 100)
             sign = "+" if delta > 0 else "-"
             
-            cmd = ["amixer"] + card_arg + ["sset", "Master", f"{step_pct}%{sign}"]
-            
-            subprocess.run(
-                cmd,
-                timeout=3,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL
-            )
+            # 代表的なコントロール名を順に試す
+            controls = ["Master", "Speaker", "Headphone", "PCM"]
+            for ctrl in controls:
+                cmd = ["amixer"] + card_arg + ["sset", ctrl, f"{step_pct}%{sign}"]
+                try:
+                    r = subprocess.run(cmd, timeout=2, capture_output=True)
+                    if r.returncode == 0:
+                        logger.info(f"[AudioManager] Volume adjusted via {ctrl}")
+                        break
+                except:
+                    continue
         except Exception as e:
             logger.error(f"[AudioManager] 音量調整エラー(amixer): {e}")
             
@@ -498,14 +501,15 @@ class AudioManager:
                         card_arg = ["-c", m.group(1)]
                 
                 vol_pct = int(vol * 100)
-                cmd = ["amixer"] + card_arg + ["sset", "Master", f"{vol_pct}%"]
-                
-                subprocess.run(
-                    cmd,
-                    timeout=3,
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL
-                )
+                controls = ["Master", "Speaker", "Headphone", "PCM"]
+                for ctrl in controls:
+                    cmd = ["amixer"] + card_arg + ["sset", ctrl, f"{vol_pct}%"]
+                    try:
+                        r = subprocess.run(cmd, timeout=2, capture_output=True)
+                        if r.returncode == 0:
+                            break
+                    except:
+                        continue
             except Exception as e:
                 logger.error(f"[AudioManager] [AUDIO_DEBUG] volume amixer error: {e}")
             
