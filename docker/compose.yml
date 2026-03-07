@@ -55,7 +55,7 @@ services:
       - bcnofne-data:/data
     networks:
       - bcnofne-net
-    command: ["streamlit", "run", "src/gui/app.py"]
+    command: ["streamlit", "run", "src/gui_app.py"]
 
   line:
     build:

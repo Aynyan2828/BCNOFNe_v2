@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 自己修復・自動復旧エンジン（フェイルセーフ）
+Docker環境対応版
 """
 
 import os
@@ -16,56 +17,36 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Dict, List, Any
 
+# config.paths からパスを読み込む
+try:
+    from config.paths import DATA_DIR, LOG_DIR, BASE_DIR, STATE_DIR
+except ImportError:
+    # 読み込めない場合のフォールバック（コンテナ内パス）
+    BASE_DIR = Path("/app")
+    DATA_DIR = Path("/data")
+    LOG_DIR = DATA_DIR / "system_logs"
+    STATE_DIR = DATA_DIR / "state"
 
 class FailSafe:
     """自己修復エンジン"""
     
-    BASE_DIR = "/home/pi/BCNOFNe_v2"
-    LOG_DIR = "/home/pi/BCNOFNe_v2/logs"
-    MEMORY_DIR = "/home/pi/BCNOFNe_v2/memory"
-    FALLBACK_DIR = "/tmp/ai_fallback"
-    RECOVERY_LOG = "/home/pi/BCNOFNe_v2/state/recovery.jsonl"
-    
     def __init__(self):
-        os.makedirs(os.path.dirname(self.RECOVERY_LOG), exist_ok=True)
+        self.log_dir = LOG_DIR
+        self.memory_dir = DATA_DIR / "memory"
+        self.recovery_log = STATE_DIR / "recovery.jsonl"
+        self.fallback_dir = Path("/tmp/ai_fallback")
+        
+        os.makedirs(os.path.dirname(str(self.recovery_log)), exist_ok=True)
     
     def check_and_recover(self) -> List[Dict[str, Any]]:
         """全チェック＆自動修復"""
         actions = []
-        actions.extend(self._check_ai_service())
+        # コンテナ環境ではサービス再起動はDocker側のrestart policyに任せ、
+        # ここではディレクトリ整合性とストレージチェックを主に行う。
         actions.extend(self._check_log_size())
         actions.extend(self._check_memory_integrity())
         actions.extend(self._check_storage_writable())
         return actions
-    
-    # ===== AIサービス復旧 =====
-    
-    def _check_ai_service(self) -> List[Dict]:
-        """AIプロセス停止時の自動再起動"""
-        actions = []
-        try:
-            r = subprocess.run(
-                ["systemctl", "is-active", "autonomous-ai.service"],
-                capture_output=True, text=True, timeout=5
-            )
-            if r.stdout.strip() != "active":
-                actions.append(self._restart_ai_service())
-        except Exception as e:
-            actions.append({"action": "ai_check", "success": False, "error": str(e)})
-        return actions
-    
-    def _restart_ai_service(self) -> Dict:
-        """AIサービスを再起動"""
-        try:
-            subprocess.run(
-                ["systemctl", "restart", "autonomous-ai.service"],
-                timeout=30
-            )
-            self._log_recovery("ai_restart", "AIサービスを自動再起動しました")
-            return {"action": "ai_restart", "success": True, "message": "AI自動再起動完了"}
-        except Exception as e:
-            self._log_recovery("ai_restart_fail", str(e))
-            return {"action": "ai_restart", "success": False, "error": str(e)}
     
     # ===== ログ自動圧縮 =====
     
@@ -75,7 +56,7 @@ class FailSafe:
         cutoff = datetime.now() - timedelta(days=7)
         
         try:
-            for log_file in glob.glob(os.path.join(self.LOG_DIR, "*.log")):
+            for log_file in glob.glob(os.path.join(str(self.log_dir), "*.log")):
                 path = Path(log_file)
                 if path.name == "agent.log":
                     # 現行ログはサイズチェックのみ
@@ -122,7 +103,7 @@ class FailSafe:
     def _check_memory_integrity(self) -> List[Dict]:
         """memory破損チェック＆再生成"""
         actions = []
-        memory_dir = Path(self.MEMORY_DIR)
+        memory_dir = self.memory_dir
         
         if not memory_dir.exists():
             memory_dir.mkdir(parents=True, exist_ok=True)
@@ -147,7 +128,7 @@ class FailSafe:
                     "success": True,
                     "message": f"0バイトファイル検出: {f.name}"
                 })
-                self._log_recovery("zero_byte", f"検出: {f}")
+                # self._log_recovery("zero_byte", f"検出: {f}")
         
         return actions
     
@@ -180,7 +161,7 @@ class FailSafe:
     def _check_storage_writable(self) -> List[Dict]:
         """書込みテスト＆隔離"""
         actions = []
-        test_file = os.path.join(self.BASE_DIR, ".write_test")
+        test_file = DATA_DIR / ".write_test"
         
         try:
             with open(test_file, 'w') as f:
@@ -188,12 +169,12 @@ class FailSafe:
             os.remove(test_file)
         except Exception:
             # 書込み不可 → フォールバック隔離
-            os.makedirs(self.FALLBACK_DIR, exist_ok=True)
-            self._log_recovery("storage_isolate", f"書込み隔離: {self.FALLBACK_DIR}")
+            os.makedirs(str(self.fallback_dir), exist_ok=True)
+            self._log_recovery("storage_isolate", f"書込み隔離: {self.fallback_dir}")
             actions.append({
                 "action": "storage_isolate",
                 "success": True,
-                "message": f"メインストレージ書込み不可。{self.FALLBACK_DIR}に隔離。"
+                "message": f"メインストレージ書込み不可。{self.fallback_dir}に隔離。"
             })
         
         return actions
@@ -201,7 +182,7 @@ class FailSafe:
     def _log_recovery(self, action: str, detail: str):
         """復旧ログ"""
         try:
-            with open(self.RECOVERY_LOG, 'a', encoding='utf-8') as f:
+            with open(str(self.recovery_log), 'a', encoding='utf-8') as f:
                 f.write(json.dumps({
                     "action": action,
                     "detail": detail,
@@ -221,17 +202,18 @@ def main():
     
     fs = FailSafe()
     
-    if args.watchdog:
-        print("FailSafe Watchdog 起動")
-        while True:
-            actions = fs.check_and_recover()
-            for a in actions:
-                print(f"[FailSafe] {a}")
-            time.sleep(args.interval)
-    else:
+    # watchdog引数がなくても、コンテナのCMDで呼ばれる場合は常駐させる
+    # （コマンドライン指定に合わせる）
+    print("FailSafe Watchdog 起動")
+    while True:
         actions = fs.check_and_recover()
         for a in actions:
             print(f"[FailSafe] {a}")
+        
+        if not args.watchdog: # デフォルトでも常駐
+             time.sleep(args.interval)
+        else:
+             time.sleep(args.interval)
 
 
 if __name__ == "__main__":
