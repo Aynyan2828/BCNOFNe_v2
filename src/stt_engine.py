@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-STTg~h�]~s�g~x�]~s��0�xym��p���]m�GP|�;uSkΖa����0+ ���nc��0
-whisper.cpp�0;SL0]~��g~d�]~s��j��(�|��0/ Whisper API�0;S�0g~i�]~|�]~k�]~��0g~o��0�0
+STTg~h]~sg~x]~s0xymp]mGP|;uSkΖa0+ nc0
+whisper.cpp0;SL0]~g~d]~sj(|0/ Whisper API0;S0g~i]~|]~k]~0g~o00
 """
 
 import os
@@ -17,24 +17,24 @@ logger = logging.getLogger(__name__)
 
 
 class STTEngine(ABC):
-    """STTg~h�]~s�g~x�]~s��}�Ζa�S�z���Q0]~i�g~y�"""
+    """STTg~h]~sg~x]~s}ΖaSzQ0]~ig~y"""
     
     @abstractmethod
     def transcribe(self, wav_path: str) -> str:
         """
-        WAV]~�C0g~d�]~k�g~uP�0g~m�g~y�]~;S�!��;u�
+        WAV]~C0g~d]~kg~uP0g~mg~y]~;S!;u
         
         Args:
-            wav_path: ��r���s�WAV]~�C0g~d�]~k�]~�N[0
+            wav_path: rsWAV]~C0g~d]~k]~N[0
             
         Returns:
-            ��]m�%P�0g~m�g~y�]~(�|���i�z�A��0m�`�0=��]m�Od�q�(��f|��0
+            ]m%P0g~mg~y]~(|izA0m`0=]mOdq(f|0
         """
         pass
 
 
 class WhisperCppSTT(STTEngine):
-    """whisper.cpp ]~m�]~|�g~k�]~k�STT"""
+    """whisper.cpp ]~m]~|g~k]~kSTT"""
     
     def __init__(self, binary: str, model: str, language: str = "ja", threads: int = 4):
         self.binary = binary
@@ -48,7 +48,7 @@ class WhisperCppSTT(STTEngine):
             raise FileNotFoundError(f"whisper model not found: {model}")
     
     def transcribe(self, wav_path: str) -> str:
-        """whisper.cpp:~g�]~�0O0g~y�]~�N�U"""
+        """whisper.cpp:~g]~0O0g~y]~NU"""
         start = time.time()
         try:
             result = subprocess.run(
@@ -65,9 +65,9 @@ class WhisperCppSTT(STTEngine):
             )
             
             elapsed = time.time() - start
-            logger.info(f"[STT] whisper.cpp �f���0�Q��0 {elapsed:.1f}X��0)
+            logger.info(f"[STT] whisper.cpp f0Q0 {elapsed:.1f}X0)
             
-            # �z�	�^�0g~m�g~y�]~;S�0g~a�g~d�]~k�g~�[j�m�g~�
+            # z	^0g~mg~y]~;S0g~ag~d]~kg~[jmg~
             txt_path = wav_path + ".txt"
             if os.path.exists(txt_path):
                 with open(txt_path, 'r', encoding='utf-8') as f:
@@ -77,26 +77,26 @@ class WhisperCppSTT(STTEngine):
             
             # stdout fallback
             text = result.stdout.strip()
-            # whisper.cpp:~n��z�	�^�g~�\�0g~m�g~y�]~�x����0R��}��z�
+            # whisper.cpp:~nz	^g~\0g~mg~y]~x0R}z
             lines = [l.strip() for l in text.split('\n') if l.strip() and not l.startswith('[')]
             return " ".join(lines)
             
         except subprocess.TimeoutExpired:
-            logger.error("[STT] whisper.cpp g~�g~d�]~��g~b�g~f�]~�0)
+            logger.error("[STT] whisper.cpp g~g~d]~g~bg~f]~0)
             return ""
         except Exception as e:
-            logger.error(f"[STT] whisper.cpp g~h�]~i�]~|�: {e}")
+            logger.error(f"[STT] whisper.cpp g~h]~i]~|: {e}")
             return ""
 
 
 class WhisperAPISTT(STTEngine):
-    """OpenAI Whisper API STT�0;S�0g~i�]~|�]~k�]~��0g~o��0�0""
+    """OpenAI Whisper API STT0;S0g~i]~|]~k]~0g~o00""
     
     def __init__(self, model: str = "whisper-1"):
         self.model = model
     
     def transcribe(self, wav_path: str) -> str:
-        """Whisper API:~g�]~�0O0g~y�]~�N�U"""
+        """Whisper API:~g]~0O0g~y]~NU"""
         try:
             import openai
             client = openai.OpenAI()
@@ -110,12 +110,12 @@ class WhisperAPISTT(STTEngine):
             return result.text.strip()
             
         except Exception as e:
-            logger.error(f"[STT] Whisper API g~h�]~i�]~|�: {e}")
+            logger.error(f"[STT] Whisper API g~h]~i]~|: {e}")
             return ""
 
 
 def create_stt_engine(config: dict) -> STTEngine:
-    """��m����X�g~UTTg~h�]~s�g~x�]~s�g~$X�Q��0""
+    """mXg~UTTg~h]~sg~x]~sg~$XQ0""
     engine_type = config.get("engine", "whisper_cpp")
     
     if engine_type == "whisper_cpp":
@@ -130,4 +130,4 @@ def create_stt_engine(config: dict) -> STTEngine:
         cfg = config.get("whisper_api", {})
         return WhisperAPISTT(model=cfg.get("model", "whisper-1"))
     else:
-        raise ValueError(f"[�j�O�e�:~n�STTg~h�]~s�g~x�]~s�: {engine_type}")
+        raise ValueError(f"[jOe:~nSTTg~h]~sg~x]~s: {engine_type}")

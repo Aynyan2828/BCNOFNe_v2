@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-shipOS OLED g~y�]~�0�0g~�g~y�g~s�]~s�]~;S�]~|�]~i� v2.0 �z�0U�b����l�0]~�0�]~�0�0ڏ�0
+shipOS OLED g~y]~00g~g~yg~s]~s]~;S]~|]~i v2.0 z0Ubl0]~0]~00ڏ0
 
-f�h�I�z�]~l�g~d�g~b�g~f�]~�0
-  f��0-3: ?�s��z��w�f�g~y�g~o�]~m�]~|�]~k�]~�0�]~�0�0�0�Ws�b����l�0�0�0
+fhIz]~lg~dg~bg~f]~0
+  f0-3: ?szwfg~yg~o]~m]~|]~k]~0]~000Wsbl000
          shipOS: SAIL >===>  DEST: DYOR_ISLAND  AI: (`-w-')
-  f��0:   W�z���
-Ya�h�I�z� TEMP:45C DISK:32%
-  f��0:   ?�s��z��w�f�]~�0�]~�0�0 LAN: 192.168.x.x  TS: 100.x.x.x
+  f0:   Wz
+YahIz TEMP:45C DISK:32%
+  f0:   ?szwf]~0]~00 LAN: 192.168.x.x  TS: 100.x.x.x
 """
 
 import os
@@ -18,7 +18,7 @@ import threading
 import logging
 from typing import Dict, Optional
 
-# OLEDDisplay]~�\�g~d�]~�R�g~d�]~s�]~4f�0]~�0
+# OLEDDisplay]~\g~d]~Rg~d]~s]~4f0]~0
 try:
     import sys
     sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'hardware'))
@@ -31,49 +31,49 @@ logger = logging.getLogger(__name__)
 
 
 class OLEDStatus:
-    """shipOS OLED g~y�]~�0�0g~�g~y�g~s�]~s�]~;S�]~|�]~i� v2.0 �z�0U�b�]~�0�]~�0�0ڏ�0""
+    """shipOS OLED g~y]~00g~g~yg~s]~s]~;S]~|]~i v2.0 z0Ub]~0]~00ڏ0""
 
-    # M�w���Xn�u���0
+    # MwXnu0
     STAGE_INIT = "INIT"
     STAGE_LOAD = "LOAD"
     STAGE_DIAG = "DIAG"
     STAGE_READY = "READY"
     STAGE_RUNNING = "RUNNING"
 
-    # ]~�0�]~�0�0��m����0
-    SCROLL_SPEED = 0.20       # X��0g~y�]~�0�0]~�0
-    TELOP_PADDING = "   "     # ]~�0�]~�0�0⚙��0]~�0E0]~s�g~p�
-    MAX_CHARS = 21            # 1f��_�0[����g�f�h�I�z�A��0m��sq
+    # ]~0]~00m0
+    SCROLL_SPEED = 0.20       # X0g~y]~00]~0
+    TELOP_PADDING = "   "     # ]~0]~00⚙0]~0E0]~sg~p
+    MAX_CHARS = 21            # 1f_0[gfhIzA0msq
 
     def __init__(self):
         self.current_stage = self.STAGE_INIT
         self._running = False
         self._scroll_thread = None
 
-        # ]~�0�]~�0�0��0n�y��0�Nd�Y�:~]NI�V�t�A�p�?�o���}��0�0
-        self._mode_line = "shipOS: SAIL >===>"     # f��0: W�z����0
-        self._dest_telop = "DEST: NONE   "          # f��0: g~y�g~o�]~m�]~|�]~k�
-        self._ai_telop = "AI: (-_-)   "             # f��0: g~y�g~o�]~m�]~|�]~k�
-        self._hw_line = "TEMP:--C DISK:--%"         # f��0: W�z����0
-        self._ip_telop = "LAN: ---.---.---.---  TS: OFFLINE   "  # f��0: g~y�g~o�]~m�]~|�]~k�
+        # ]~0]~000ny0NdY:~]NIVtAp?o}00
+        self._mode_line = "shipOS: SAIL >===>"     # f0: Wz0
+        self._dest_telop = "DEST: NONE   "          # f0: g~yg~o]~m]~|]~k
+        self._ai_telop = "AI: (-_-)   "             # f0: g~yg~o]~m]~|]~k
+        self._hw_line = "TEMP:--C DISK:--%"         # f0: Wz0
+        self._ip_telop = "LAN: ---.---.---.---  TS: OFFLINE   "  # f0: g~yg~o]~m]~|]~k
         
-        # g~y�g~o�]~m�]~|�]~k�g~j�]~�]0]~�0�0
+        # g~yg~o]~m]~|]~kg~j]~]0]~00
         self._dest_offset = 0
         self._ai_offset = 0
         self._ip_offset = 0
         
-        # ]~m�]~�0Q0
+        # ]~m]~0Q0
         self._lock = threading.Lock()
 
-        # OLEDDisplay]~�\�g~d�]~�R���i��h�
+        # OLEDDisplay]~\g~d]~Rih
         if OLED_DRIVER_AVAILABLE:
             self.display = OLEDDisplay()
         else:
             self.display = None
-            logger.warning("OLEDDisplay]~�\�g~d�]~��!:~�f|��xU^�z���p���0�]~|�]~O|��0)
+            logger.warning("OLEDDisplay]~\g~d]~!:~f|xU^zp0]~|]~O|0)
 
     def _render(self, lines: list):
-        """]~�\�g~d�]~CSu��jp:~g�f��_R�f�h�I�z�"""
+        """]~\g~d]~CSujp:~gf_RfhIz"""
         if self.display:
             self.display.render_lines(lines)
         else:
@@ -83,24 +83,24 @@ class OLEDStatus:
             print("=" * 30)
 
     # ====================
-    # IP?���~��0
+    # IP?~0
     # ====================
     def _get_lan_ip(self) -> str:
-        """LAN IPg~b�]~�\�g~y�g~���S��f|��0ailscale 100.x.x.xg~^�R���S|��0""
+        """LAN IPg~b]~\g~yg~Sf|0ailscale 100.x.x.xg~^RS|0""
         try:
             result = subprocess.run(
                 ["hostname", "-I"],
                 capture_output=True, text=True, timeout=3
             )
             ips = result.stdout.strip().split()
-            # 100.x.x.x�0�0ailscale CGNAT�0�\�!IPv6g~^�R���0
+            # 100.x.x.x00ailscale CGNAT0\!IPv6g~^R0
             lan_ips = [ip for ip in ips if not ip.startswith("100.") and ":" not in ip]
             return lan_ips[0] if lan_ips else "---.---.---.---"
         except Exception:
             return "---.---.---.---"
 
     def _get_tailscale_ip(self) -> str:
-        """Tailscale IPg~���S��0""
+        """Tailscale IPg~S0""
         try:
             result = subprocess.run(
                 ["tailscale", "ip", "-4"],
@@ -112,7 +112,7 @@ class OLEDStatus:
             return "OFFLINE"
 
     # ====================
-    # ]~�0�]~�0�0��0n�y�V�t�A�p�
+    # ]~0]~000nyVtAp
     # ====================
     def update_telop_content(
         self,
@@ -123,15 +123,15 @@ class OLEDStatus:
         ip_telop: Optional[str] = None
     ):
         """
-        ]~�0�]~�0�0��0n�y�g~��d�Y�:~]NI�V�t�A�p�
+        ]~0]~000nyg~dY:~]NIVtAp
 
         Args:
-            mode_line: f��0 W�z���
-Ya�h�I�z��0;S�]~|�]~�0ʕj�f��j�a��wQ|��0
-            dest_telop: f��0 g~y�g~o�]~m�]~|�]~k��0���\��{T|��0
-            ai_telop: f��0 g~y�g~o�]~m�]~|�]~k��0�0I�v���wQ|��0
-            hw_line: f��0 W�z���2Y|��Wx�i��f�+]~�0E0g~y�g~o��0�0
-            ip_telop: f��0 g~y�g~o�]~m�]~|�]~k��0�0P�0�0
+            mode_line: f0 Wz
+YahIz0;S]~|]~0ʕjfjawQ|0
+            dest_telop: f0 g~yg~o]~m]~|]~k0\{T|0
+            ai_telop: f0 g~yg~o]~m]~|]~k00IvwQ|0
+            hw_line: f0 Wz2Y|Wxif+]~0E0g~yg~o00
+            ip_telop: f0 g~yg~o]~m]~|]~k00P00
         """
         with self._lock:
             if mode_line is not None:
@@ -146,20 +146,20 @@ Ya�h�I�z��0;S�]~|�]~�0ʕj�f��j�a��wQ|��0
                 self._ip_telop = ip_telop
 
     def update_from_ai_state(self):
-        """AIState:~]NI���j���X�\A�p�"""
+        """AIState:~]NIjX\Ap"""
         try:
             from ai_state import get_state
             state = get_state()
-            state._load()  # [��A�p�g~�[j�m�:~��|�:~�
+            state._load()  # [Apg~[jm:~|:~
             
-            # CPU��i��f�?���~��0
+            # CPUif?~0
             try:
                 with open("/sys/class/thermal/thermal_zone0/temp", "r") as f:
                     state.cpu_temp = float(f.read().strip()) / 1000.0
             except Exception:
                 pass
             
-            # ]~�0E0g~y�g~o����h����0�S��0
+            # ]~0E0g~yg~oh0S0
             try:
                 import psutil
                 disk = psutil.disk_usage("/")
@@ -167,7 +167,7 @@ Ya�h�I�z��0;S�]~|�]~�0ʕj�f��j�a��wQ|��0
             except Exception:
                 pass
             
-            # IP?���~��0
+            # IP?~0
             state.lan_ip = self._get_lan_ip()
             state.ts_ip = self._get_tailscale_ip()
             state.save()
@@ -185,13 +185,13 @@ Ya�h�I�z��0;S�]~|�]~�0ʕj�f��j�a��wQ|��0
                 ip_telop=state.build_ip_telop(),
             )
         except Exception as e:
-            logger.error(f"AIStateV�t�A�p�g~h�]~i�]~|�: {e}")
+            logger.error(f"AIStateVtApg~h]~i]~|: {e}")
 
     # ====================
-    # U�b�]~�0�]~�0�0g~y�g~o�]~m�]~|�]~k�
+    # Ub]~0]~00g~yg~o]~m]~|]~k
     # ====================
     def _scroll_text(self, text: str, offset: int) -> str:
-        """]~�0O0g~y�]~;SR�g~y�g~o�]~m�]~|�]~k�f�h�I�z�"""
+        """]~0O0g~y]~;SRg~yg~o]~m]~|]~kfhIz"""
         if len(text) <= self.MAX_CHARS:
             return text
         doubled = text + text
@@ -199,7 +199,7 @@ Ya�h�I�z��0;S�]~|�]~�0ʕj�f��j�a��wQ|��0
         return doubled[start:start + self.MAX_CHARS]
 
     def _scroll_worker(self):
-        """��i�0]~m�]~�0O0]~s�g~p�]~{�]~�0�]~�0�0g~y�g~o�]~m�]~|�]~k�]~o�]~|�g~k�]~|�"""
+        """i0]~m]~0O0]~sg~p]~{]~0]~00g~yg~o]~m]~|]~k]~o]~|g~k]~|"""
         refresh_counter = 0
         
         while self._running:
@@ -211,23 +211,23 @@ Ya�h�I�z��0;S�]~|�]~�0ʕj�f��j�a��wQ|��0
                     ip_text = self._ip_telop
                     hw_text = self._hw_line
 
-                # f��0: W�z����X�]~|�]~��a�h�I�z�
+                # f0: WzX]~|]~ahIz
                 line1 = mode_text[:self.MAX_CHARS]
 
-                # f��0: DESTg~y�g~o�]~m�]~|�]~k�
+                # f0: DESTg~yg~o]~m]~|]~k
                 line2 = self._scroll_text(dest_text, self._dest_offset)
 
-                # f��0: AI�v���]N[0g~o�]~m�]~|�]~k�
+                # f0: AIv]N[0g~o]~m]~|]~k
                 line3 = self._scroll_text(ai_text, self._ai_offset)
 
-                # f��0: IPg~y�g~o�]~m�]~|�]~k�
+                # f0: IPg~yg~o]~m]~|]~k
                 line5 = self._scroll_text(ip_text, self._ip_offset)
 
-                #  ��Q$R
+                #  Q$R
                 lines = [line1, line2, line3, hw_text[:self.MAX_CHARS], line5]
                 self._render(lines)
 
-                # g~j�]~�]0]~�0�0V�t�A�p��0��a��0:~h�f��0:~n�:~�g~y�g~o�]~m�]~|�]~k��0�0
+                # g~j]~]0]~00VtAp0a0:~hf0:~n:~g~yg~o]~m]~|]~k00
                 if len(dest_text) > self.MAX_CHARS:
                     self._dest_offset += 1
                 if len(ai_text) > self.MAX_CHARS:
@@ -235,7 +235,7 @@ Ya�h�I�z��0;S�]~|�]~�0ʕj�f��j�a��wQ|��0
                 if len(ip_text) > self.MAX_CHARS:
                     self._ip_offset += 1
 
-                # ���X�`'��0�!AI�v���]N�!IPV�t�A�p��0�00X�uP�:~h��0�0
+                # X`'0!AIv]N!IPVtAp000XuP:~h00
                 refresh_counter += 1
                 if refresh_counter >= int(30 / self.SCROLL_SPEED):
                     self.update_from_ai_state()
@@ -244,14 +244,14 @@ Ya�h�I�z��0;S�]~|�]~�0ʕj�f��j�a��wQ|��0
                 time.sleep(self.SCROLL_SPEED)
 
             except Exception as e:
-                logger.error(f"]~�0�]~�0�0g~h�]~i�]~|�: {e}")
+                logger.error(f"]~0]~00g~h]~i]~|: {e}")
                 time.sleep(1)
 
     # ====================
-    # M�w����0]~m�]~�0�0
+    # Mw0]~m]~00
     # ====================
     def show_startup_telop(self):
-        """shipOSM�w����0]~m�]~�0�0"""
+        """shipOSMw0]~m]~00"""
         frames = [
             ["", "  shipOS v4.0", "  BCNOFNe", "  Boot...", ""],
             ["=== BOOT ===", "  Engine:  CHECK", "  Comms:   CHECK", "  Storage: CHECK", "  Audio:   CHECK"],
@@ -261,14 +261,14 @@ Ya�h�I�z��0;S�]~|�]~�0ʕj�f��j�a��wQ|��0
             time.sleep(1.5)
 
     # ====================
-    # ��j���q���z�A�m�
+    # jqzAm
     # ====================
     def run_diagnostics(self) -> Dict[str, bool]:
-        """M�w���X�Q��j���q���z�A�m�"""
+        """MwXQjqzAm"""
         results = {}
         self.current_stage = self.STAGE_DIAG
 
-        # 1) AI]~b�g~x�]~e�]~|�]~k�
+        # 1) AI]~bg~x]~e]~|]~k
         self._render(["[DIAG]", "AI modules..", "", "", ""])
         try:
             import agent_core  # noqa: F401
@@ -295,14 +295,14 @@ Ya�h�I�z��0;S�]~|�]~�0ʕj�f��j�a��wQ|��0
         self._render(["[DIAG]", f"HDD: {'OK' if hdd_ok else 'NOT MOUNT'}", "", "", ""])
         time.sleep(0.3)
 
-        # 4) ]~*��0]~;S�]~|�g~o�
+        # 4) ]~*0]~;S]~|g~o
         lan_ip = self._get_lan_ip()
         net_ok = lan_ip != "---.---.---.---"
         results["network"] = net_ok
         self._render(["[DIAG]", f"NET: {'OK' if net_ok else 'NG'}", f"IP: {lan_ip}", "", ""])
         time.sleep(0.3)
 
-        # ��HQ�hg~u�]~�i�]~|�
+        # HQhg~u]~i]~|
         ok_count = sum(1 for v in results.values() if v)
         total = len(results)
         self._render([
@@ -318,27 +318,27 @@ Ya�h�I�z��0;S�]~|�]~�0ʕj�f��j�a��wQ|��0
         return results
 
     # ====================
-    # ]~i�g~d�]~�W0g~d�g~o�]~k�
+    # ]~ig~d]~W0g~dg~o]~k
     # ====================
     def set_running(self):
-        """Running?�u��1_�!X�{�f��0�z�0]~�0�]~�0�0��Sg��0""
+        """Running?u1_!X{f0z0]~0]~00Sg0""
         self.current_stage = self.STAGE_RUNNING
         self._running = True
         
-        # ��OfS\AI�v���:S�\A�p�
+        # OfS\AIv:S\Ap
         self.update_from_ai_state()
         
-        # ]~�0�]~�0�0g~y�]~l�]~�0�0��Sg��0
+        # ]~0]~00g~y]~l]~00Sg0
         self._scroll_thread = threading.Thread(
             target=self._scroll_worker, daemon=True
         )
         self._scroll_thread.start()
-        logger.info("OLED: ]~�0�]~�0�0]~b�]~|�]~�\0M�w���0)
+        logger.info("OLED: ]~0]~00]~b]~|]~\0Mw0)
 
     def show_shutdown(self):
-        """g~w�]~c�]~�0�0]~�g~f�]~s�f�h�I�z�"""
+        """g~w]~c]~00]~g~f]~sfhIz"""
         self._running = False
-        time.sleep(0.3)  # g~y�g~o�]~m�]~|�]~k�g~y�]~l�]~�0�0ۆ�am�b�g~��~��0�%
+        time.sleep(0.3)  # g~yg~o]~m]~|]~kg~y]~l]~00ۆambg~~0%
         self._render([
             "", "  shipOS", "  Shutdown...", "  See you,", "  Master"
         ])
@@ -346,18 +346,18 @@ Ya�h�I�z��0;S�]~|�]~�0ʕj�f��j�a��wQ|��0
         self.clear()
 
     def stop(self):
-        """ۆ�am�b�"""
+        """ۆamb"""
         self._running = False
         self.show_shutdown()
 
     def clear(self):
-        """�{��b�g~o�]~j�g~b�"""
+        """{bg~o]~jg~b"""
         if self.display:
             self.display.clear()
 
-    # ]~l�g~l�g~w�]~|���HT�
+    # ]~lg~lg~w]~|HT
     def update_display(self, goal: str = "", state: str = "IDLE", task: str = ""):
-        """]~l�g~l�g~w�]~|���HT�: ]~�0�]~�0�0��0n�y�g~HT�\A�p�"""
+        """]~lg~lg~w]~|HT: ]~0]~000nyg~HT\Ap"""
         try:
             from ai_state import get_state
             ai = get_state()
@@ -368,20 +368,20 @@ Ya�h�I�z��0;S�]~|�]~�0ʕj�f��j�a��wQ|��0
             pass
 
 
-# ]~�0[0]~��Qu
+# ]~0[0]~Qu
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
     oled = OLEDStatus()
 
-    print("=== M�w����0]~m�]~�0�0 ===")
+    print("=== Mw0]~m]~00 ===")
     oled.show_startup_telop()
 
-    print("\n=== ��j���q���z�A�m� ===")
+    print("\n=== jqzAm ===")
     results = oled.run_diagnostics()
     for k, v in results.items():
         print(f"  {k}: {'OK' if v else 'FAIL'}")
 
-    print("\n=== ]~�0�]~�0�0]~b�]~|�]~�0===")
+    print("\n=== ]~0]~00]~b]~|]~0===")
     oled.set_running()
     
     try:

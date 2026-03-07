@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-AudioManager�0�xym��p���q�7�;S�0]~*��0g~x�]~c�]~|��0�0
-��r���s�/��T�Q/�l�g~X�h��/>�YM�g~CRx���l���a���0 �2~+"k�v�7��x�NA�b�g~�[a��_g"
+AudioManager0xympq7;S0]~*0g~x]~c]~|00
+rs/TQ/lg~Xh/>YMg~CRxla0 2~+"kv7xNAbg~[a_g"
 
-�j���Nz�f�: ��
-Yi�q�(1) > ����e�>�YM�(2) > >��Xx�x�>�YM�(3) > �l�g~X�h��(4)
-g~y�]~�0�0]~�0 IDLE / LISTENING / THINKING / SPEAKING
+jNzf: 
+Yiq(1) > e>YM(2) > >Xxx>YM(3) > lg~Xh(4)
+g~y]~00]~0 IDLE / LISTENING / THINKING / SPEAKING
 """
 
 import os
@@ -22,7 +22,7 @@ from enum import Enum
 from typing import Optional, Dict, Any
 from pathlib import Path
 
-# 7��_�0]~�0S0]~|�g~x�:~]NI�g~d�]~s�]~4f�0]~�0
+# 7_0]~0S0]~|g~x:~]NIg~d]~s]~4f0]~0
 from audio.stt_engine import create_stt_engine
 from audio.tts_engine import create_tts_engine
 from audio.recorder import Recorder
@@ -48,7 +48,7 @@ class Priority(Enum):
 
 
 class SpeakRequest:
-    """��T�Q]~j�g~o�g~h�g~y�]~�0""
+    """TQ]~jg~og~hg~y]~0""
     def __init__(self, text: str, priority: Priority, volume: float = 0.7,
                  category: str = "general"):
         self.text = text
@@ -58,12 +58,12 @@ class SpeakRequest:
 
 
 class AudioManager:
-    """��s���p���q�7�;S�0]~*��0g~x�]~c�]~|�"""
+    """spq7;S0]~*0g~x]~c]~|"""
     
     def __init__(self, config: Dict[str, Any]):
         """
         Args:
-            config: config.yaml:~n���0n�y�
+            config: config.yaml:~n0ny
         """
         self.config = config
         self.state = AudioState.IDLE
@@ -72,10 +72,10 @@ class AudioManager:
         self._speak_queue: queue.PriorityQueue = queue.PriorityQueue()
         self._running = False
         
-        # AI�v���]N�0g~a�g~d�]~k��0�0LED/GUI>�c�3�z��h��0�0
+        # AIv]N0g~ag~d]~k00LED/GUI>c3zh00
         self.ai_audio_state_file = "/var/run/ai_audio_state.json"
         
-        # ��s�e�pRh�m����0
+        # sepRhm0
         vol_cfg = config.get("volume", {})
         self.conversation_volume = vol_cfg.get("conversation", 0.70)
         self.monologue_volume = vol_cfg.get("monologue", 0.25)
@@ -85,7 +85,7 @@ class AudioManager:
         self.max_volume = vol_cfg.get("max_volume", 0.85)
         self.volume_step = vol_cfg.get("step", 0.05)
         
-        # g~h�]~s�g~x�]~s���Df�`���0
+        # g~h]~sg~x]~sDf`0
         self.stt = None
         self.tts = None
         self.recorder = None
@@ -94,21 +94,21 @@ class AudioManager:
         
         self._init_engines()
         
-        # LLM"��am��eU0]~|�]~k�]~��0g~o��0�Nd�Y�:~]NI���m���2Y|��0
+        # LLM"ameU0]~|]~k]~0g~o0NdY:~]NIm2Y|0
         self.llm_callback = None
         
-        # ʕj�l�w�L�e����_U0]~|�]~k�]~��0g~o��0�Nd�Y�:~]NI���m���2Y|��0
+        # ʕjlwLe_U0]~|]~k]~0g~o0NdY:~]NIm2Y|0
         self.logbook_callback = None
     
     def _init_engines(self):
-        """7��0J0]~s�g~x�]~s�g~���0[��n�U"""
+        """70J0]~sg~x]~sg~0[nU"""
         # STT
         try:
             stt_cfg = self.config.get("stt", {})
             self.stt = create_stt_engine(stt_cfg)
             logger.info(f"[AudioManager] STT: {stt_cfg.get('engine', 'whisper_cpp')}")
         except Exception as e:
-            logger.error(f"[AudioManager] STT��Df�`����d�q�(��0 {e}")
+            logger.error(f"[AudioManager] STTDf`dq(0 {e}")
         
         # TTS
         try:
@@ -116,7 +116,7 @@ class AudioManager:
             self.tts = create_tts_engine(tts_cfg)
             logger.info(f"[AudioManager] TTS: {tts_cfg.get('engine', 'piper')}")
         except Exception as e:
-            logger.error(f"[AudioManager] TTS��Df�`����d�q�(��0 {e}")
+            logger.error(f"[AudioManager] TTSDf`dq(0 {e}")
         
         # Recorder
         rec_cfg = self.config.get("recording", {})
@@ -146,7 +146,7 @@ class AudioManager:
             enabled=mono_cfg.get("enabled", True),
         )
     
-    # ========== g~y�]~�0�0]~��n�a���0==========
+    # ========== g~y]~00]~na0==========
     
     def _set_state(self, state: AudioState):
         with self._state_lock:
@@ -155,7 +155,7 @@ class AudioManager:
             self._write_state()
     
     def _write_state(self):
-        """�v���]NR�]~�C0g~d�]~k�:~k�V�x�:~�i�0:~�f|��0LED/GUI>�c�3�z��h��0�0""
+        """v]NR]~C0g~d]~k:~kVx:~i0:~f|0LED/GUI>c3zh00""
         try:
             import json
             with open(self.ai_audio_state_file, 'w') as f:
@@ -163,11 +163,11 @@ class AudioManager:
         except Exception:
             pass
     
-    # ========== g~b�g~o�g~w�]~g�]~s�]~
-N�]~�\� ==========
+    # ========== g~bg~og~w]~g]~s]~
+N]~\ ==========
     
     def _on_action(self, action: str):
-        """�e�	�^�g~y�]~��0:~]NI�:~n�g~b�g~o�g~w�]~g�]~s�g~���0��0""
+        """e	^g~y]~0:~]NI:~ng~bg~og~w]~g]~sg~00""
         handlers = {
             Action.TALK_PRESS: self._handle_talk_press,
             Action.TALK_RELEASE: self._handle_talk_release,
@@ -183,15 +183,15 @@ N�]~�\� ==========
             handler()
     
     def _handle_talk_press(self):
-        """F13�|�s��0 ��r���s���Sg��0""
+        """F13|s0 rsSg0""
         if self.state == AudioState.SPEAKING:
-            return  # ��T�Qs�m�:~o���r���s�V�5"m�b�
+            return  # TQsm:~orsV5"mb
         
         self._set_state(AudioState.LISTENING)
         self.recorder.start()
     
     def _handle_talk_release(self):
-        """F13]~j�]~j�]~|�g~y�: ��r���s�ۆ�am�b� �z�0STT �z�0LLM �z�0TTS"""
+        """F13]~j]~j]~|g~y: rsۆamb z0STT z0LLM z0TTS"""
         if self.state != AudioState.LISTENING:
             return
         
@@ -199,17 +199,17 @@ N�]~�\� ==========
         if not wav_path:
             self._set_state(AudioState.IDLE)
             fail_msg = self.config.get("failsafe", {}).get(
-                "stt_fail_message", "���i3 ?��`L�g~���:~c�:~�n�"�g~"S�]~�i[0g~�]~|�"
+                "stt_fail_message", "i3 ?`Lg~:~c:~n"g~"S]~i[0g~]~|"
             )
             self.speak(fail_msg, Priority.TALK, self.conversation_volume)
             return
         
-        # ]~��0g~o�g~p�]~i�g~f�]~s�]~�\0�f���0
+        # ]~0g~og~p]~ig~f]~s]~\0f0
         threading.Thread(target=self._process_talk, args=(wav_path,), daemon=True).start()
     
     def _process_talk(self, wav_path: str):
-        """��
-Yi�q��f���0�0g~d�]~�R�g~d�]~s�: STT �z�0LLM �z�0TTS"""
+        """
+Yiqf00g~d]~Rg~d]~s: STT z0LLM z0TTS"""
         try:
             # STT
             self._set_state(AudioState.THINKING)
@@ -217,7 +217,7 @@ Yi�q��f���0�0g~d�]~�R�g~d�]~s�: STT �z�0LLM �z�
             if self.stt:
                 text = self.stt.transcribe(wav_path)
             
-            # s��N��0�0g~a�g~d�]~k��O�R
+            # sN00g~ag~d]~kOR
             try:
                 os.remove(wav_path)
             except Exception:
@@ -225,79 +225,79 @@ Yi�q��f���0�0g~d�]~�R�g~d�]~s�: STT �z�0LLM �z�
             
             if not text:
                 fail_msg = self.config.get("failsafe", {}).get(
-                    "stt_fail_message", "���i3 ?��`L�g~���:~c�:~�n�"�g~"S�]~�i[0g~�]~|�"
+                    "stt_fail_message", "i3 ?`Lg~:~c:~n"g~"S]~i[0g~]~|"
                 )
                 self.speak(fail_msg, Priority.TALK, self.conversation_volume)
                 return
             
-            logger.info(f"[AudioManager] ��]m��0 {text}")
+            logger.info(f"[AudioManager] ]m0 {text}")
             
-            # LLM"��am��0
+            # LLM"am0
             response = ""
             if self.llm_callback:
                 try:
                     response = self.llm_callback(text)
                 except Exception as e:
-                    logger.error(f"[AudioManager] LLMg~h�]~i�]~|�: {e}")
-                    response = ":~�0�0g~���"�%g~�0�%:~h�g~h�]~i�]~|�:~�`�0:~�n)":~�n�2~�0�g~"S�]~�i[0g~�]~|�"
+                    logger.error(f"[AudioManager] LLMg~h]~i]~|: {e}")
+                    response = ":~00g~"%g~0%:~hg~h]~i]~|:~`0:~n)":~n2~0g~"S]~i[0g~]~|"
             else:
-                response = f"2~��text}2~*��%:~f����:~c�:~�n�02~�0z��0g�c�:~p�:~�0|��0
+                response = f"2~text}2~*%:~f:~c:~n02~0z0gc:~p:~0|0
             
-            # TTS��T�Q
+            # TTSTQ
             self.speak(response, Priority.TALK, self.conversation_volume)
             
         except Exception as e:
-            logger.error(f"[AudioManager] ��
-Yi�q��f���0J0]~i�]~|�: {e}")
+            logger.error(f"[AudioManager] 
+Yiqf0J0]~i]~|: {e}")
             self._set_state(AudioState.IDLE)
     
     def _handle_monologue_toggle(self):
-        """F14: �l�g~X�h��]~�n�]~|�]~;S�0g~p�]~k�"""
+        """F14: lg~Xh]~n]~|]~;S0g~p]~k"""
         if self.monologue:
             muted = self.monologue.toggle_mute()
-            msg = "�l�g~X�h��]~�n�]~|�]~;S �:~�nH�" if muted else "�l�g~X�h����WU^:~6TK�:~m�"
+            msg = "lg~Xh]~n]~|]~;S :~nH" if muted else "lg~XhWU^:~6TK:~m"
             self.speak(msg, Priority.NOTIFICATION, self.notification_volume)
     
     def _handle_status_read(self):
-        """F15: g~w�g~y�]~�0��v����sj�m�:~�s����"""
+        """F15: g~wg~y]~0vsjm:~s"""
         text = get_system_status_text()
         self.speak(text, Priority.NOTIFICATION, self.conversation_volume)
     
     def _handle_logbook(self):
-        """F16: ʕj�l�w�L�e����0""
+        """F16: ʕjlwLe0""
         if self.logbook_callback:
             try:
                 entry = self.logbook_callback()
-                self.speak(f"ʕj�l�w�L�e����_�!��,Px�2~�0entry}", Priority.NOTIFICATION, self.conversation_volume)
+                self.speak(f"ʕjlwLe_!,Px2~0entry}", Priority.NOTIFICATION, self.conversation_volume)
             except Exception as e:
-                self.speak("L�e����_�0��,Px�:~k�g~h�]~i�]~|�:~�`�0:~�nH�", Priority.NOTIFICATION, self.conversation_volume)
+                self.speak("Le_0,Px:~kg~h]~i]~|:~`0:~nH", Priority.NOTIFICATION, self.conversation_volume)
         else:
-            self.speak("ʕj�l�w�L�e����hi��n�0:~o�:~~�:~������Y�s�m�:~p�:~�0, Priority.NOTIFICATION, self.conversation_volume)
+            self.speak("ʕjlwLehin0:~o:~~:~Ysm:~p:~0, Priority.NOTIFICATION, self.conversation_volume)
     
     def _handle_emergency_stop(self):
-        """F17: ����e�ۆ�am�b�"""
-        self.speak("����e�ۆ�am�b�:~6TK�:~m�2~"�0g~y�g~�]~|�", Priority.EMERGENCY, self.emergency_volume)
-        # Ƈ�N ���0�%:~f��z���q����_z��0R���0�%
+        """F17: eۆamb"""
+        self.speak("eۆamb:~6TK:~m2~"0g~yg~]~|", Priority.EMERGENCY, self.emergency_volume)
+        # ƇN 0%:~fzq_z0R0%
         time.sleep(2)
         try:
             subprocess.run(
                 ["sudo", "systemctl", "stop", "autonomous-ai.service"],
                 timeout=10
             )
-            logger.warning("[AudioManager] ����e�ۆ�am�b����na��0)
+            logger.warning("[AudioManager] eۆambna0)
         except Exception as e:
-            logger.error(f"[AudioManager] ����e�ۆ�am�b�g~h�]~i�]~|�: {e}")
+            logger.error(f"[AudioManager] eۆambg~h]~i]~|: {e}")
     
     def _handle_volume_up(self):
-        """]~1_�0: ��s�e�K�P"""
+        """]~1_0: seKP"""
         self._adjust_volume(self.volume_step)
     
     def _handle_volume_down(self):
-        """]~1_�0: ��s�e�aOWN"""
+        """]~1_0: seaOWN"""
         self._adjust_volume(-self.volume_step)
     
     def _adjust_volume(self, delta: float):
-        """wpctl:~g���s�e�pRj��(�t�"""
+        """wpctl:~gsepRj(t"""
         try:
             if delta > 0:
                 subprocess.run(
@@ -312,17 +312,17 @@ Yi�q��f���0J0]~i�]~|�: {e}")
                     timeout=3
                 )
         except Exception as e:
-            logger.error(f"[AudioManager] ��s�e�pRj��(�t�g~h�]~i�]~|�: {e}")
+            logger.error(f"[AudioManager] sepRj(tg~h]~i]~|: {e}")
     
-    # ========== ��T�Q ==========
+    # ========== TQ ==========
     
     def speak(self, text: str, priority: Priority = Priority.NOTIFICATION,
               volume: float = 0.5):
-        """]~�0O0g~y�]~;SR���s���p���T�Qg~m�]~e�]~|�:~k��}�	���"""
+        """]~0O0g~y]~;SRspTQg~m]~e]~|:~k}	"""
         self._speak_queue.put((priority.value, time.time(), SpeakRequest(text, priority, volume)))
     
     def _speak_worker(self):
-        """��T�Q]~o�]~|�g~k�]~|�g~y�]~l�]~�0�0"""
+        """TQ]~o]~|g~k]~|g~y]~l]~00"""
         while self._running:
             try:
                 _, _, req = self._speak_queue.get(timeout=1)
@@ -333,26 +333,26 @@ Yi�q��f���0J0]~i�]~|�: {e}")
                 self._do_speak(req)
     
     def _do_speak(self, req: SpeakRequest):
-        """���nW:~n�TTS + ��T�Q"""
+        """nW:~nTTS + TQ"""
         if not self.tts:
-            logger.warning("[AudioManager] TTSg~h�]~s�g~x�]~s�:~j�:~�0)
+            logger.warning("[AudioManager] TTSg~h]~sg~x]~s:~j:~0)
             return
         
         prev_state = self.state
         self._set_state(AudioState.SPEAKING)
         
         try:
-            # WAV��n�0
+            # WAVn0
             fd, wav_path = tempfile.mkstemp(suffix=".wav", prefix="tts_")
             os.close(fd)
             
             success = self.tts.synthesize(req.text, wav_path)
             if not success:
-                logger.warning("[AudioManager] TTS7��W�0��q�(��0)
+                logger.warning("[AudioManager] TTS7W0q(0)
                 self._set_state(AudioState.IDLE)
                 return
             
-            # ��s�e�pRh�m����0
+            # sepRhm0
             try:
                 vol = min(req.volume, self.max_volume)
                 subprocess.run(
@@ -362,7 +362,7 @@ Yi�q��f���0J0]~i�]~|�: {e}")
             except Exception:
                 pass
             
-            # g~y�]~�0�g~j���;u� + ��T�Q
+            # g~y]~0g~j;u + TQ
             play_path = wav_path
             playback_cfg = self.config.get("playback", {})
             device = playback_cfg.get("device", "default")
@@ -380,9 +380,9 @@ Yi�q��f���0J0]~i�]~|�: {e}")
                     if os.path.exists(stereo_path):
                         play_path = stereo_path
                 except Exception:
-                    pass  # ��;u䒟�q�(��s�Q:~o�]~b�]~1_�]~k�:~n�:~~�:~~���T�Q
+                    pass  # ;u䒟q(sQ:~o]~b]~1_]~k:~n:~~:~~TQ
             
-            # ��T�Q
+            # TQ
             aplay_cmd = ["aplay"]
             if device != "default":
                 aplay_cmd.extend(["-D", device])
@@ -395,7 +395,7 @@ Yi�q��f���0J0]~i�]~|�: {e}")
                 stderr=subprocess.DEVNULL,
             )
             
-            # s��N��0�0g~a�g~d�]~k��O�R
+            # sN00g~ag~d]~kOR
             for p in [wav_path, wav_path.replace(".wav", "_stereo.wav")]:
                 try:
                     if os.path.exists(p):
@@ -404,14 +404,14 @@ Yi�q��f���0J0]~i�]~|�: {e}")
                     pass
             
         except Exception as e:
-            logger.error(f"[AudioManager] ��T�Qg~h�]~i�]~|�: {e}")
+            logger.error(f"[AudioManager] TQg~h]~i]~|: {e}")
         finally:
             self._set_state(AudioState.IDLE)
     
-    # ========== �l�g~X�h��]~"I0]~�0Q0 ==========
+    # ========== lg~Xh]~"I0]~0Q0 ==========
     
     def _monologue_worker(self):
-        """�l�g~X�h��]~o�]~|�g~k�]~|�g~y�]~l�]~�0�0"""
+        """lg~Xh]~o]~|g~k]~|g~y]~l]~00"""
         while self._running:
             try:
                 if self.monologue and self.state == AudioState.IDLE:
@@ -424,16 +424,16 @@ Yi�q��f���0J0]~i�]~|�: {e}")
                         self.speak(text, Priority.MONOLOGUE, vol)
                         logger.info(f"[Monologue] {text}")
             except Exception as e:
-                logger.error(f"[Monologue] g~h�]~i�]~|�: {e}")
+                logger.error(f"[Monologue] g~h]~i]~|: {e}")
             
-            time.sleep(10)  # 10X�^�O뚐e0]~"I0]~�0Q0
+            time.sleep(10)  # 10X^O뚐e0]~"I0]~0Q0
     
-    # ========== LINE g~s�]~�i�]~YrsY�a� ==========
+    # ========== LINE g~s]~i]~YrsYa ==========
     
     AUDIO_CMD_FILE = "/tmp/shipos_audio_cmd.json"
     
     def _line_cmd_worker(self):
-        """LINE��s���p�g~s�]~�i�]~�\�0]~|�]~j�]~s�g~p�]~o�]~|�g~k�]~|�"""
+        """LINEspg~s]~i]~\0]~|]~j]~sg~p]~o]~|g~k]~|"""
         import json as _json
         last_timestamp = ""
         
@@ -447,18 +447,18 @@ Yi�q��f���0J0]~i�]~|�: {e}")
                     if ts != last_timestamp:
                         last_timestamp = ts
                         self._handle_line_cmd(cmd)
-                        # �f���0x�;S)"]~�C0g~d�]~k�g~���p�d�
+                        # f0x;S)"]~C0g~d]~kg~pd
                         try:
                             os.remove(self.AUDIO_CMD_FILE)
                         except Exception:
                             pass
             except Exception as e:
-                logger.error(f"[LINE CMD] g~h�]~i�]~|�: {e}")
+                logger.error(f"[LINE CMD] g~h]~i]~|: {e}")
             
-            time.sleep(2)  # 2X�^�O뚐e0]~4f�0]~j�]~s�g~p�
+            time.sleep(2)  # 2X^O뚐e0]~4f0]~j]~sg~p
     
     def _handle_line_cmd(self, cmd: dict):
-        """LINEg~s�]~�i�]~�\R��f���0""
+        """LINEg~s]~i]~\Rf0""
         action = cmd.get("action", "")
         params = cmd.get("params", {})
         
@@ -466,17 +466,17 @@ Yi�q��f���0J0]~i�]~|�: {e}")
             text = params.get("text", "")
             if text:
                 self.speak(text, Priority.NOTIFICATION, self.conversation_volume)
-                logger.info(f"[LINE CMD] ��m�:~�s����: {text}")
+                logger.info(f"[LINE CMD] m:~s: {text}")
         
         elif action == "monologue_mute":
             if self.monologue:
                 self.monologue.muted = True
-                self.speak("�l�g~X�h��]~�n�]~|�]~;S �:~�nH�", Priority.NOTIFICATION, self.notification_volume)
+                self.speak("lg~Xh]~n]~|]~;S :~nH", Priority.NOTIFICATION, self.notification_volume)
         
         elif action == "monologue_unmute":
             if self.monologue:
                 self.monologue.muted = False
-                self.speak("�l�g~X�h����WU^:~6TK�:~m�", Priority.NOTIFICATION, self.notification_volume)
+                self.speak("lg~XhWU^:~6TK:~m", Priority.NOTIFICATION, self.notification_volume)
         
         elif action == "status_read":
             text = get_system_status_text()
@@ -486,40 +486,40 @@ Yi�q��f���0J0]~i�]~|�: {e}")
             voice = params.get("voice", "nova")
             if self.tts and hasattr(self.tts, 'voice'):
                 self.tts.voice = voice
-                self.speak(f"��p�g~\uvoice}:~k����\4":~�nH�", Priority.NOTIFICATION, self.notification_volume)
-                logger.info(f"[LINE CMD] ��p���;u�\: {voice}")
+                self.speak(f"pg~\uvoice}:~k\4":~nH", Priority.NOTIFICATION, self.notification_volume)
+                logger.info(f"[LINE CMD] p;u\: {voice}")
     
-    # ========== ]~i�g~d�]~�W0g~d�g~o�]~k� ==========
+    # ========== ]~ig~d]~W0g~dg~o]~k ==========
     
     def start(self):
-        """AudioManagerM�w���0""
+        """AudioManagerMw0""
         self._running = True
         
-        # �e�	�^�g~y�]~��0��Sg��0
+        # e	^g~y]~0Sg0
         if self.listener:
             self.listener.start()
         
-        # ��T�Q]~o�]~|�g~k�]~|�
+        # TQ]~o]~|g~k]~|
         threading.Thread(target=self._speak_worker, daemon=True).start()
         
-        # �l�g~X�h��]~o�]~|�g~k�]~|�
+        # lg~Xh]~o]~|g~k]~|
         threading.Thread(target=self._monologue_worker, daemon=True).start()
         
-        # LINEg~s�]~�i�]~�\�0]~|�]~j�]~s�g~p�
+        # LINEg~s]~i]~\0]~|]~j]~sg~p
         threading.Thread(target=self._line_cmd_worker, daemon=True).start()
         
-        logger.info("[AudioManager] M�w���Rn��_z��0)
-        self.speak(":~�0F�:~k�g~�0S�M�w�����0@&:~o�g~;Sg"2~"�0g~y�g~�]~|�", Priority.NOTIFICATION, self.notification_volume)
+        logger.info("[AudioManager] MwRn_z0)
+        self.speak(":~0F:~kg~0SMw0@&:~og~;Sg"2~"0g~yg~]~|", Priority.NOTIFICATION, self.notification_volume)
     
     def stop(self):
-        """AudioManagerۆ�am�b�"""
+        """AudioManagerۆamb"""
         self._running = False
         if self.listener:
             self.listener.stop()
-        logger.info("[AudioManager] ۆ�am�b�")
+        logger.info("[AudioManager] ۆamb")
     
     def run_forever(self):
-        """L�x�u��0�]~|�]~�f|��0ystemd�h��0�0""
+        """Lxu0]~|]~f|0ystemdh00""
         self.start()
         try:
             while self._running:
@@ -530,10 +530,10 @@ Yi�q��f���0J0]~i�]~|�: {e}")
             self.stop()
 
 
-# ========== g~h�]~s�]~;S�]~|�]~4fF0]~s�]~�0==========
+# ========== g~h]~s]~;S]~|]~4fF0]~s]~0==========
 
 def main():
-    """systemdM�w��UaQu"""
+    """systemdMwUaQu"""
     import yaml
     
     logging.basicConfig(
