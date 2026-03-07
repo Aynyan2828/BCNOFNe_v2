@@ -1,8 +1,8 @@
-��#!/usr/bin/env python3
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-g~w�g~y�]~�0��v����sj�m�:~�s����]~b�g~x�]~e�]~|�]~k�
-F15�|�s�:S�Q:~k�CPU��i��f�2~"�]~b�]~j�2~"�0g~c�g~y�g~o����h����0m��\R���s���p�:~g�c�q�;��0
+システム状態読み上げモジュール
+F15押下時にCPU温度、メモリ、ディスク使用率等を音声で報告
 """
 
 import os
@@ -10,84 +10,85 @@ import subprocess
 import psutil
 import logging
 from typing import Optional
+from config.paths import NAS_DIR
 
 logger = logging.getLogger(__name__)
 
 
 def get_system_status_text() -> str:
     """
-    g~w�g~y�]~�0��v���]NR�aynyan?�c����:~n�]~�0O0g~y�]~;S0��n�0
+    システム状態をaynyan口調のテキストで生成
     
     Returns:
-        ��m�:~�s�����h�]~�0O0g~y�]~�0
+        読み上げ用テキスト
     """
     parts = []
     
-    # CPU��i��f�
+    # CPU温度
     try:
         with open("/sys/class/thermal/thermal_zone0/temp", "r") as f:
             temp = float(f.read().strip()) / 1000.0
         if temp >= 75:
-            parts.append(f"g~�0�0:~�0|��PU��i��f�:~��temp:.0f}�f�g~�0`"g~]N�%:~a�g~�0��:~i��0"�0g~�0 �:~�nZ:~�_H�:~]NH�")
+            parts.append(f"やばい！CPU温度が{temp:.0f}度もあるっちゃけど！冷やした方がよかよ")
         elif temp >= 65:
-            parts.append(f"CPU��i��f�:~o�{temp:.0f}�f�2~�0�%g~�0���i�g~"D�:~�N�!2~"*":~����g�s��Nd�k�")
+            parts.append(f"CPU温度は{temp:.0f}度。ちょい温めやけど、まだ大丈夫")
         else:
-            parts.append(f"CPU��i��f�:~o�{temp:.0f}�f�2~�0�%g~���%g~�}�uTc��D�:~�NS���Yr��0 �:~f�")
+            parts.append(f"CPU温度は{temp:.0f}度。ぜんぜん余裕やけん安心して")
     except Exception:
-        parts.append("CPU��i��f�:~o�?���~��R0:~*�S�:~]N�%:~�n�f�:~�eA�g~�0)
+        parts.append("CPU温度は取得できんかった…ごめん")
     
-    # CPU���h����0
+    # CPU使用率
     try:
         cpu_pct = psutil.cpu_percent(interval=0.5)
         if cpu_pct >= 80:
-            parts.append(f"CPU���h����0cpu_pct:.0f}%�0"�%g~�0�%:~h�"�6T �:~6T!g~]N�g~�0)
+            parts.append(f"CPU使用率{cpu_pct:.0f}%！ちょっと忙しすぎるかも")
         elif cpu_pct >= 50:
-            parts.append(f"CPU���h����0�0{cpu_pct:.0f}%2~�0��'Y|�u�:~c�:~h�g~]NH�")
+            parts.append(f"CPU使用率は{cpu_pct:.0f}%。頑張っとるよ")
         else:
-            parts.append(f"CPU���h����0�0{cpu_pct:.0f}%:~g��uTc��`"g~�0)
+            parts.append(f"CPU使用率は{cpu_pct:.0f}%で余裕あり")
     except Exception:
         pass
     
-    # ]~a�]~b�]~j�
+    # メモリ
     try:
         mem = psutil.virtual_memory()
         if mem.percent >= 85:
-            parts.append(f"]~a�]~b�]~j�:~o�{mem.percent:.0f}%:~g�:~a�g~�0�%:~h�g~m�]~�0�")
+            parts.append(f"メモリは{mem.percent:.0f}%でちょっとキツか")
         else:
-            parts.append(f"]~a�]~b�]~j�:~o�{mem.percent:.0f}%:~g�`��Wa��_�!:~�0)
+            parts.append(f"メモリは{mem.percent:.0f}%で問題なし")
     except Exception:
         pass
     
-    # ]~�0E0g~y�g~o��0�0SD / HDD�0�0
+    # ディスク（SSD / HDD）
     try:
         ssd = psutil.disk_usage("/")
         if ssd.percent >= 85:
-            parts.append(f"SSD:~��ssd.percent:.0f}%�05"}��0 �:~�nZ:~�_H�:~]NH�")
+            parts.append(f"SSDが{ssd.percent:.0f}%！整理した方がよかよ")
         else:
-            parts.append(f"SSD:~o�{ssd.percent:.0f}%:~g�:~~�:~���uTc��0)
+            parts.append(f"SSDは{ssd.percent:.0f}%でまだ余裕")
     except Exception:
         pass
     
     try:
-        if os.path.ismount("/mnt/hdd") or os.path.exists("/mnt/hdd/archive"):
-            hdd = psutil.disk_usage("/mnt/hdd")
-            parts.append(f"HDD:~o�{hdd.percent:.0f}%")
+        if os.path.ismount(str(NAS_DIR)) or os.path.exists(str(NAS_DIR / "archive")):
+            hdd = psutil.disk_usage(str(NAS_DIR))
+            parts.append(f"HDDは{hdd.percent:.0f}%")
         else:
-            parts.append("HDD:~o�]~�iH0]~s�]~;S�g~�_�!g~�\S�")
+            parts.append("HDDはマウントされとらん")
     except Exception:
         pass
     
-    # ]~*��0]~;S�]~|�g~o�
+    # ネットワーク
     try:
         r = subprocess.run(
             ["ping", "-c", "1", "-W", "2", "8.8.8.8"],
             capture_output=True, timeout=5
         )
         if r.returncode == 0:
-            parts.append("]~*��0]~;S�0:~d�:~j�:~�_�%:~h�g~]NH�")
+            parts.append("ネットはつながっとるよ")
         else:
-            parts.append("]~*��0]~;S2 s��in�Yrn��X)":~�n��zf�")
+            parts.append("ネットが不安定みたい…")
     except Exception:
-        parts.append("]~*��0]~��b�z���*�0:~*�S�:~]N�%:~�0)
+        parts.append("ネット確認できんかった")
     
-    return "2~�0.join(parts) + "2~�0{�e�s���"��q�;�T�u��0O�g~GY|��0
+    return "。".join(parts) + "。以上、報告終わり！"

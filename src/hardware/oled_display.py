@@ -87,8 +87,15 @@ class OLEDDisplay:
             self.available = False
 
     def _load_font(self, size: int = 10):
-        """フォントをロード"""
+        """フォントをロード（日本語対応優先）"""
         font_paths = [
+            # 日本語対応フォント（優先）
+            "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+            "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc",
+            "/usr/share/fonts/truetype/fonts-japanese-gothic.ttf",
+            "/usr/share/fonts/truetype/vlgothic/VL-Gothic-Regular.ttf",
+            "/usr/share/fonts/truetype/takao-gothic/TakaoGothic.ttf",
+            # フォールバック（英数字のみ）
             "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
             "/usr/share/fonts/truetype/noto/NotoSansMono-Regular.ttf",
             "/usr/share/fonts/truetype/liberation/LiberationMono-Regular.ttf",
@@ -161,6 +168,22 @@ class OLEDDisplay:
         """矩形描画（バッファのみ）"""
         if self.draw:
             self.draw.rectangle((x0, y0, x1, y1), outline=outline, fill=fill)
+
+    def draw_image(self, image_path: str):
+        """指定パスの画像(128x64)を描画バッファ全体に配置（バッファのみ）"""
+        if self.draw and self.image:
+            try:
+                import os
+                if not os.path.exists(image_path):
+                    logger.warning(f"画像が見つかりません: {image_path}")
+                    return
+                # Imageはトップレベルでimport済み
+                img = Image.open(image_path).convert("1")
+                if img.size != (self.WIDTH, self.HEIGHT):
+                    img = img.resize((self.WIDTH, self.HEIGHT))
+                self.image.paste(img, (0, 0))
+            except Exception as e:
+                logger.error(f"画像描画エラー {image_path}: {e}")
 
     # ========== 高レベル描画ヘルパー ==========
 

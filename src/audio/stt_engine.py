@@ -79,13 +79,7 @@ class WhisperCppSTT(STTEngine):
             text = result.stdout.strip()
             # whisper.cppの出力からテキスト部分を抽出
             lines = [l.strip() for l in text.split('\n') if l.strip() and not l.startswith('[')]
-            extracted_text = " ".join(lines)
-            
-            if not extracted_text:
-                logger.warning(f"[STT] whisper.cpp 認識結果が空でした。\nSTDOUT: {result.stdout}\nSTDERR: {result.stderr}")
-                return ""
-            
-            return extracted_text
+            return " ".join(lines)
             
         except subprocess.TimeoutExpired:
             logger.error("[STT] whisper.cpp タイムアウト")
@@ -127,7 +121,7 @@ def create_stt_engine(config: dict) -> STTEngine:
     if engine_type == "whisper_cpp":
         cfg = config.get("whisper_cpp", {})
         return WhisperCppSTT(
-            binary=cfg.get("binary", "/app/whisper.cpp/build/bin/whisper-cli"),
+            binary=cfg.get("binary", "/app/whisper.cpp/main"),
             model=cfg.get("model", "/app/whisper.cpp/models/ggml-tiny.bin"),
             language=cfg.get("language", "ja"),
             threads=cfg.get("threads", 4),

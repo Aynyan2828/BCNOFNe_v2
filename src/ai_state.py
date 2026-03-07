@@ -12,11 +12,10 @@ import time
 import logging
 from datetime import datetime
 from typing import Optional
-from config.paths import AI_STATE_FILE
 
 logger = logging.getLogger(__name__)
 
-STATE_FILE = AI_STATE_FILE
+STATE_FILE = "/tmp/shipos_ai_state.json"
 
 
 class AIState:
@@ -95,10 +94,10 @@ class AIState:
                 "ts_ip": self.ts_ip,
                 "updated": datetime.now().isoformat(),
             }
-            tmp = str(STATE_FILE) + ".tmp"
+            tmp = STATE_FILE + ".tmp"
             with open(tmp, 'w', encoding='utf-8') as f:
                 json.dump(data, f, ensure_ascii=False)
-            os.replace(tmp, str(STATE_FILE))
+            os.replace(tmp, STATE_FILE)
         except Exception as e:
             logger.error(f"AIState保存エラー: {e}")
     

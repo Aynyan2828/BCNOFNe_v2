@@ -80,10 +80,15 @@ def get_system_status_text() -> str:
     
     # ネットワーク
     try:
-        import socket
-        with socket.create_connection(("8.8.8.8", 53), timeout=3):
+        r = subprocess.run(
+            ["ping", "-c", "1", "-W", "2", "8.8.8.8"],
+            capture_output=True, timeout=5
+        )
+        if r.returncode == 0:
             parts.append("ネットはつながっとるよ")
-    except (OSError, socket.timeout):
-        parts.append("ネットが不安定みたい…")
+        else:
+            parts.append("ネットが不安定みたい…")
+    except Exception:
+        parts.append("ネット確認できんかった")
     
     return "。".join(parts) + "。以上、報告終わり！"

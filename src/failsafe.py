@@ -14,7 +14,7 @@ import json
 import time
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Dict, List, Any, Optional
+from typing import Dict, List, Any
 from config.paths import DATA_DIR, LOG_DIR, BASE_DIR
 
 
@@ -42,62 +42,35 @@ class FailSafe:
     # ===== AIサービス復旧 =====
     
     def _check_ai_service(self) -> List[Dict]:
-        """AIプロセス停止・フリーズ時の自動再起動 (Docker対応版)"""
+        """AIプロセス停止時の自動再起動"""
+        # Docker内ではシステムサービスの直接監視・再起動はスキップ (Restart Policyに任せる)
+        if os.path.exists("/.dockerenv") or os.getenv("BCNOFNe_DOCKER"):
+            return []
+
         actions = []
-        is_docker = os.path.exists("/.dockerenv") or os.getenv("BCNOFNe_DOCKER")
-        
-        # 共有ステータスファイルからのAI最終応答確認
-        state_file = DATA_DIR / "state" / "ai_state.json"
-        
         try:
-            ai_loop_frozen = False
-            if state_file.exists():
-                with open(state_file, 'r', encoding='utf-8') as f:
-                    state = json.load(f)
-                    
-                # 最終更新日時が古すぎる場合（例: 10分以上更新なし）
-                if "updated_at" in state:
-                    updated = datetime.fromisoformat(state["updated_at"])
-                    if datetime.now() - updated > timedelta(minutes=10):
-                        ai_loop_frozen = True
-                        self._log_recovery("ai_freeze_detected", f"AI制御ループが10分以上応答していません ({updated})")
-                        
-            if is_docker:
-                # Docker Compose環境 (ホストの docker.sock マウント前提)
-                # `docker ps` で `bcnofne-core` のステータスを確認
-                result = subprocess.run(
-                    ["docker", "inspect", "-f", "{{.State.Status}}", "bcnofne-core"],
-                    capture_output=True, text=True, timeout=5
-                )
-                status = result.stdout.strip()
-                
-                if status != "running" or ai_loop_frozen:
-                    actions.append(self._restart_ai_service(is_docker=True, target="bcnofne-core"))
-            else:
-                # 従来の systemctl (ホスト直実行用フォールバック)
-                r = subprocess.run(
-                    ["systemctl", "is-active", "autonomous-ai.service"],
-                    capture_output=True, text=True, timeout=5
-                )
-                if r.stdout.strip() != "active" or ai_loop_frozen:
-                    actions.append(self._restart_ai_service(is_docker=False, target="autonomous-ai.service"))
-                    
+            r = subprocess.run(
+                ["systemctl", "is-active", "autonomous-ai.service"],
+                capture_output=True, text=True, timeout=5
+            )
+            if r.stdout.strip() != "active":
+                actions.append(self._restart_ai_service())
         except Exception as e:
             actions.append({"action": "ai_check", "success": False, "error": str(e)})
-            
         return actions
     
-    def _restart_ai_service(self, is_docker: bool = False, target: str = "") -> Dict:
+    def _restart_ai_service(self) -> Dict:
         """AIサービスを再起動"""
+        # Docker環境ならここに来ないはずだがガード
+        if os.path.exists("/.dockerenv") or os.getenv("BCNOFNe_DOCKER"):
+            return {"action": "ai_restart", "success": False, "error": "Dockerではsystemctl不可"}
         try:
-            if is_docker:
-                subprocess.run(["docker", "restart", target], timeout=60)
-                self._log_recovery("ai_restart_docker", f"Dockerコンテナ '{target}' を再起動しました")
-                return {"action": "ai_restart", "success": True, "message": f"コンテナ {target} 再起動完了"}
-            else:
-                subprocess.run(["systemctl", "restart", target], timeout=30)
-                self._log_recovery("ai_restart_systemd", f"サービス '{target}' を再起動しました")
-                return {"action": "ai_restart", "success": True, "message": f"サービス {target} 再起動完了"}
+            subprocess.run(
+                ["systemctl", "restart", "autonomous-ai.service"],
+                timeout=30
+            )
+            self._log_recovery("ai_restart", "AIサービスを自動再起動しました")
+            return {"action": "ai_restart", "success": True, "message": "AI自動再起動完了"}
         except Exception as e:
             self._log_recovery("ai_restart_fail", str(e))
             return {"action": "ai_restart", "success": False, "error": str(e)}
@@ -190,7 +163,7 @@ class FailSafe:
         """インデックスを再生成"""
         try:
             topics_dir = memory_dir / "topics"
-            index: Dict[str, Any] = {"topics": {}, "total_memories": 0}
+            index = {"topics": {}, "total_memories": 0}
             
             if topics_dir.exists():
                 for topic_file in topics_dir.glob("*.txt"):

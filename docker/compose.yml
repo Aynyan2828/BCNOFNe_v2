@@ -69,7 +69,7 @@ services:
       - /mnt/ssd/cache:/data/cache
       - shared_commands:/data/commands
       - shared_state:/data/state
-    # PYTHONPATH=/app/src なので、src.line_bot ではなく line_bot として指定
+    # PYTHONPATH=/app/src なので、src/line_bot.py → line_bot:app
     command: [ "gunicorn", "--bind", "0.0.0.0:5000", "--workers", "1", "--timeout", "120", "--pid", "/tmp/gunicorn.pid", "--worker-tmp-dir", "/tmp", "line_bot:app" ]
     healthcheck:
       test: [ "CMD", "curl", "-f", "http://localhost:5000/" ]
@@ -115,21 +115,18 @@ services:
     container_name: bcnofne-watchdog
     restart: always
     read_only: false
+    privileged: true # ネットワークやDocker CLIを安定させるために特権を付与
+    user: root
     tmpfs:
       - /tmp
       - /run
-    security_opt:
-      - no-new-privileges:true
-    cap_drop:
-      - ALL
     env_file: ../.env
-    user: root # docker.sock にアクセスするためにroot権限が必要
     volumes:
       - /mnt/hdd/system_logs/BCNOFNe:/data/system_logs
       - shared_state:/data/state
       - shared_memory:/data/memory
       - /var/run/docker.sock:/var/run/docker.sock
-    # Docker CLIはDockerfile側でインストール済みに修正
+    # 起動時の apt-get 操作をDockerfile側で行い、ここでは実行のみにする
     command: python src/failsafe.py --watchdog --interval 60
 
 networks:

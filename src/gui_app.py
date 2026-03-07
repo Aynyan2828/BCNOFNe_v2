@@ -17,7 +17,7 @@ from pathlib import Path
 from config.paths import (
     BASE_DIR, LOG_DIR, DATA_DIR, AI_STATE_FILE, INBOX_FILE, HISTORY_DIR,
     GOAL_HISTORY_FILE, SHIP_MODE_FILE, HEALTH_HISTORY_FILE, SHIPS_LOG_DIR,
-    MODE_HISTORY_FILE, MOOD_LOG_FILE, NAS_DIR, COMMAND_DIR
+    MODE_HISTORY_FILE, MOOD_LOG_FILE, NAS_DIR
 )
 
 import streamlit as st
@@ -235,52 +235,6 @@ with st.sidebar:
             if new_goal.strip():
                 submit_goal(new_goal.strip(), "query")
                 st.success("送信しました")
-
-    st.divider()
-    
-    # === コマンドパレット ===
-    st.header("⌨️ コマンドパレット")
-    command_presets = [
-        "選択してください...",
-        "現在のシステムステータスを教えて",
-        "最新のヘルスチェック結果を出して",
-        "今日の航海日誌を簡潔にまとめて",
-        "システム全体のエラーや問題を調べて",
-        "直近のメモリから今日の話題を取り出して",
-        "OLEDディスプレイの表示をリフレッシュして",
-    ]
-    selected_cmd = st.selectbox("定型コマンドをすばやく実行します", command_presets)
-    if st.button("🚀 コマンド実行", use_container_width=True):
-        if selected_cmd and selected_cmd != "選択してください...":
-            submit_goal(selected_cmd, "goal")
-            st.success(f"コマンド送信: {selected_cmd}")
-        else:
-            st.warning("コマンドを選択してください")
-
-    st.divider()
-
-    # === 音声モード切替 ===
-    st.header("🗣️ 音声モード")
-    col_v1, col_v2, col_v3 = st.columns(3)
-    
-    def send_audio_cmd(action_name: str):
-        cmd_file = str(COMMAND_DIR / "shipos_audio_cmd.json")
-        try:
-            with open(cmd_file, 'w', encoding='utf-8') as f:
-                json.dump({"action": action_name, "timestamp": datetime.now().isoformat()}, f)
-            st.success(f"音声モード変更: {action_name}")
-        except Exception as e:
-            st.error(f"エラー: {e}")
-
-    with col_v1:
-        if st.button("NURSE", help="ナースロボ_タイプT固定"):
-            send_audio_cmd("voice_mode_nurse")
-    with col_v2:
-        if st.button("OPENAI", help="OpenAI音声固定"):
-            send_audio_cmd("voice_mode_openai")
-    with col_v3:
-        if st.button("HYBRID", help="ハイブリッド（基本Nurse、長文/エラー時OpenAI）"):
-            send_audio_cmd("voice_mode_hybrid")
 
     st.divider()
 

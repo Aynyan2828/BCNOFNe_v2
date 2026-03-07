@@ -1,1 +1,0 @@
-# shipOS source package

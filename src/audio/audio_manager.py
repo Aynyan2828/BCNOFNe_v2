@@ -586,7 +586,7 @@ class AudioManager:
     
     # ========== LINE コマンド受信 ==========
     
-    AUDIO_CMD_FILE = "/data/commands/shipos_audio_cmd.json"
+    AUDIO_CMD_FILE = "/tmp/shipos_audio_cmd.json"
     
     def _line_cmd_worker(self):
         """LINE音声コマンドポーリングワーカー"""

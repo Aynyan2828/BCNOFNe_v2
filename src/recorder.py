@@ -1,8 +1,8 @@
-��#!/usr/bin/env python3
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-��r���s�]~b�g~x�]~e�]~|�]~k�
-ALSA:~g�WAV��r���s�2~�ush-to-talk / ]~;SR0]~k�s�a�Ǉ~�"��a��0
+録音モジュール
+ALSAでWAV録音。Push-to-talk / トグル両対応。
 """
 
 import os
@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 
 
 class Recorder:
-    """��s���p���r���s�"""
+    """音声録音"""
     
     def __init__(self, sample_rate: int = 16000, channels: int = 1,
                  device: str = "default", max_duration: int = 30):
@@ -37,14 +37,14 @@ class Recorder:
     
     def start(self) -> str:
         """
-        ��r���s���Sg��0
+        録音開始
         
         Returns:
-            �z�	�6ZAV]~�C0g~d�]~k�]~�N[0
+            出力WAVファイルパス
         """
         with self._lock:
             if self._recording:
-                logger.warning("[Recorder] L�b�:~k���r���s�s�m�")
+                logger.warning("[Recorder] 既に録音中")
                 return self._output_path
             
             fd, self._output_path = tempfile.mkstemp(suffix=".wav", prefix="rec_")
@@ -65,20 +65,20 @@ class Recorder:
                     stderr=subprocess.DEVNULL,
                 )
                 self._recording = True
-                logger.info(f"[Recorder] ��r���s���Sg��0 {self._output_path}")
+                logger.info(f"[Recorder] 録音開始: {self._output_path}")
                 return self._output_path
                 
             except Exception as e:
-                logger.error(f"[Recorder] ��r���s���Sg�]NJ0]~i�]~|�: {e}")
+                logger.error(f"[Recorder] 録音開始エラー: {e}")
                 self._recording = False
                 return ""
     
     def stop(self) -> str:
         """
-        ��r���s�ۆ�am�b�
+        録音停止
         
         Returns:
-            ��r���s�WAV]~�C0g~d�]~k�]~�N[0
+            録音WAVファイルパス
         """
         with self._lock:
             if not self._recording:
@@ -89,23 +89,23 @@ class Recorder:
                     self._process.terminate()
                     self._process.wait(timeout=3)
             except Exception as e:
-                logger.error(f"[Recorder] ��r���s�ۆ�am�b�g~h�]~i�]~|�: {e}")
+                logger.error(f"[Recorder] 録音停止エラー: {e}")
                 if self._process:
                     self._process.kill()
             
             self._recording = False
             path = self._output_path
             
-            # ]~�C0g~d�]~k����ah�|�
-            if os.path.exists(path) and os.path.getsize(path) > 44:  # WAV]~%P�0]~���e�s��0
-                logger.info(f"[Recorder] ��r���s����_z��0 {path} ({os.path.getsize(path)} bytes)")
+            # ファイル検証
+            if os.path.exists(path) and os.path.getsize(path) > 44:  # WAVヘッダ以上
+                logger.info(f"[Recorder] 録音完了: {path} ({os.path.getsize(path)} bytes)")
                 return path
             else:
-                logger.warning("[Recorder] ��r���s�]~�C0g~d�]~k�:~�ji�z�:~~�:~�n�0s���m�c�")
+                logger.warning("[Recorder] 録音ファイルが空または不正")
                 return ""
     
     def cleanup(self):
-        """s��N��0�0g~a�g~d�]~k��O�R"""
+        """一時ファイル削除"""
         if self._output_path and os.path.exists(self._output_path):
             try:
                 os.remove(self._output_path)
