@@ -1,142 +1,142 @@
-# LINE Bot制御機能セットアップガイド
+# LINE Bot制御機�EセチE��アチE�EガイチE
 
-このガイドでは、LINEからAIエージェントを「停止」「再開」できるようにする設定を説明します。
+こ�Eガイドでは、LINEからAIエージェントを「停止」「�E開」できるようにする設定を説明します、E
 
-## 概要
+## 概要E
 
-LINE Botサーバーを独立したプロセスとして動作させ、LINEからのコマンドでAIエージェントを制御できるようにします。
+LINE Botサーバ�Eを独立した�Eロセスとして動作させ、LINEからのコマンドでAIエージェントを制御できるようにします、E
 
-### 対応コマンド
+### 対応コマンチE
 
-| コマンド | 動作 |
+| コマンチE| 動佁E|
 |---------|------|
 | `停止`, `ストップ`, `stop` | AIエージェントを停止 |
-| `再開`, `起動`, `start` | AIエージェントを起動 |
-| `状態`, `ステータス`, `status` | AIエージェントの状態を確認 |
+| `再開`, `起動`, `start` | AIエージェントを起勁E|
+| `状態`, `スチE�Eタス`, `status` | AIエージェント�E状態を確誁E|
 
 ---
 
-## セットアップ手順
+## セチE��アチE�E手頁E
 
-### 1. sudoers設定のインストール
+### 1. sudoers設定�Eインスト�Eル
 
-piユーザーがパスワードなしで`systemctl`コマンドを実行できるようにします。
+piユーザーがパスワードなしで`systemctl`コマンドを実行できるようにします、E
 
 ```bash
-# sudoers設定ファイルをコピー
-sudo cp /home/pi/autonomous_ai_BCNOFNe_system/systemd/autonomous-ai-sudoers /etc/sudoers.d/autonomous-ai
+# sudoers設定ファイルをコピ�E
+sudo cp /home/pi/BCNOFNe_v2/systemd/autonomous-ai-sudoers /etc/sudoers.d/autonomous-ai
 
-# 権限を設定
+# 権限を設宁E
 sudo chmod 0440 /etc/sudoers.d/autonomous-ai
 
-# 構文チェック
+# 構文チェチE��
 sudo visudo -c -f /etc/sudoers.d/autonomous-ai
 ```
 
-**重要**: 構文エラーがある場合は、システムにログインできなくなる可能性があります。必ず`visudo -c`で確認してください。
+**重要E*: 構文エラーがある場合�E、シスチE��にログインできなくなる可能性があります。忁E��`visudo -c`で確認してください、E
 
 ---
 
-### 2. LINE Botサーバーの更新
+### 2. LINE Botサーバ�Eの更新
 
-修正済みの`line_bot.py`を配置します。
+修正済みの`line_bot.py`を�E置します、E
 
 ```bash
-# 既存のLINE Botサーバーを停止
+# 既存�ELINE Botサーバ�Eを停止
 sudo systemctl stop line-bot.service
 
-# 新しいファイルで上書き
-cp /home/pi/autonomous_ai_BCNOFNe_system/src/line_bot.py /home/pi/autonomous_ai_BCNOFNe_system/src/
+# 新しいファイルで上書ぁE
+cp /home/pi/BCNOFNe_v2/src/line_bot.py /home/pi/BCNOFNe_v2/src/
 
-# LINE Botサーバーを再起動
+# LINE Botサーバ�Eを�E起勁E
 sudo systemctl start line-bot.service
 
-# 状態確認
+# 状態確誁E
 sudo systemctl status line-bot.service
 ```
 
 ---
 
-### 3. 動作確認
+### 3. 動作確誁E
 
-#### 3-1. 状態確認
+#### 3-1. 状態確誁E
 
-LINEで「状態」と送信して、現在の状態を確認します。
+LINEで「状態」と送信して、現在の状態を確認します、E
 
-**期待される返信**:
+**期征E��れる返信**:
 ```
-✅ AIエージェント: 稼働中
+✁EAIエージェンチE 稼働中
 
-停止するには「停止」と送信してください。
-```
-
-#### 3-2. 停止テスト
-
-LINEで「停止」と送信します。
-
-**期待される返信**:
-```
-⏹️ AIエージェントを停止しました
-
-再開するには「再開」と送信してください。
+停止するには「停止」と送信してください、E
 ```
 
-Discordで停止通知が送信されることを確認します。
+#### 3-2. 停止チE��チE
 
-#### 3-3. 再開テスト
+LINEで「停止」と送信します、E
 
-LINEで「再開」と送信します。
+**期征E��れる返信**:
+```
+⏹�E�EAIエージェントを停止しました
 
-**期待される返信**:
+再開するには「�E開」と送信してください、E
+```
+
+Discordで停止通知が送信されることを確認します、E
+
+#### 3-3. 再開チE��チE
+
+LINEで「�E開」と送信します、E
+
+**期征E��れる返信**:
 ```
 🚀 AIエージェントを起動しました
 
-数秒後に動作を開始します。
+数秒後に動作を開始します、E
 ```
 
-Discordで起動通知が送信されることを確認します。
+Discordで起動通知が送信されることを確認します、E
 
 ---
 
-## トラブルシューティング
+## トラブルシューチE��ング
 
-### エラー: 「sudo: a password is required」
+### エラー: 「sudo: a password is required、E
 
-**原因**: sudoers設定が正しくインストールされていません。
+**原因**: sudoers設定が正しくインスト�EルされてぁE��せん、E
 
-**解決策**:
+**解決筁E*:
 ```bash
-# sudoers設定を再インストール
-sudo cp /home/pi/autonomous_ai_BCNOFNe_system/systemd/autonomous-ai-sudoers /etc/sudoers.d/autonomous-ai
+# sudoers設定を再インスト�Eル
+sudo cp /home/pi/BCNOFNe_v2/systemd/autonomous-ai-sudoers /etc/sudoers.d/autonomous-ai
 sudo chmod 0440 /etc/sudoers.d/autonomous-ai
 sudo visudo -c -f /etc/sudoers.d/autonomous-ai
 ```
 
-### エラー: 「停止に失敗しました」
+### エラー: 「停止に失敗しました、E
 
-**原因**: AIエージェントサービスが存在しないか、既に停止しています。
+**原因**: AIエージェントサービスが存在しなぁE��、既に停止してぁE��す、E
 
-**解決策**:
+**解決筁E*:
 ```bash
-# サービスの状態を確認
+# サービスの状態を確誁E
 sudo systemctl status autonomous-ai.service
 
-# サービスが存在しない場合はインストール
-sudo cp /home/pi/autonomous_ai_BCNOFNe_system/systemd/autonomous-ai.service /etc/systemd/system/
+# サービスが存在しなぁE��合�Eインスト�Eル
+sudo cp /home/pi/BCNOFNe_v2/systemd/autonomous-ai.service /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable autonomous-ai.service
 ```
 
-### LINE Botサーバーが起動しない
+### LINE Botサーバ�Eが起動しなぁE
 
-**原因**: 環境変数が正しく設定されていません。
+**原因**: 環墁E��数が正しく設定されてぁE��せん、E
 
-**解決策**:
+**解決筁E*:
 ```bash
-# .envファイルを確認
-cat /home/pi/autonomous_ai_BCNOFNe_system/.env
+# .envファイルを確誁E
+cat /home/pi/BCNOFNe_v2/.env
 
-# 以下の変数が設定されているか確認
+# 以下�E変数が設定されてぁE��か確誁E
 # LINE_CHANNEL_ACCESS_TOKEN
 # LINE_CHANNEL_SECRET
 # LINE_TARGET_USER_ID
@@ -144,40 +144,40 @@ cat /home/pi/autonomous_ai_BCNOFNe_system/.env
 
 ---
 
-## セキュリティ上の注意
+## セキュリチE��上�E注愁E
 
-1. **sudoers設定は最小限の権限のみ付与**
-   - `autonomous-ai.service`の操作のみ許可
-   - 他のサービスや`sudo su`などは許可していません
+1. **sudoers設定�E最小限の権限�Eみ付丁E*
+   - `autonomous-ai.service`の操作�Eみ許可
+   - 他�Eサービスや`sudo su`などは許可してぁE��せん
 
-2. **LINE Botサーバーは常時稼働**
-   - Webhookを受信するため、常に動作している必要があります
-   - AIエージェントのみ停止/起動できます
+2. **LINE Botサーバ�Eは常時稼僁E*
+   - Webhookを受信するため、常に動作してぁE��忁E��がありまぁE
+   - AIエージェント�Eみ停止/起動できまぁE
 
-3. **ngrokのセキュリティ**
-   - ngrokの無料プランは8時間で切断されます
-   - 有料プランまたはTailscaleの使用を推奨します
-
----
-
-## よくある質問
-
-### Q: LINE Botサーバーも停止できますか？
-
-A: できますが、推奨しません。LINE Botサーバーを停止すると、LINEからのコマンドを受信できなくなります。
-
-### Q: 複数のユーザーから制御できますか？
-
-A: 現在は`LINE_TARGET_USER_ID`に設定されたユーザーのみです。複数ユーザー対応は今後のアップデートで実装予定です。
-
-### Q: Discord Botでも同じことができますか？
-
-A: 可能です。同様の仕組みをDiscord Botにも実装できます。
+3. **ngrokのセキュリチE��**
+   - ngrokの無料�Eランは8時間で刁E��されまぁE
+   - 有料プランまた�ETailscaleの使用を推奨しまぁE
 
 ---
 
-## 次のステップ
+## よくある質啁E
 
-- [メモリ管理ガイド](MEMORY_MANAGEMENT.md)
-- [コスト管理ガイド](COST_MANAGEMENT.md)
-- [トラブルシューティング](TROUBLESHOOTING.md)
+### Q: LINE Botサーバ�Eも停止できますか�E�E
+
+A: できますが、推奨しません、EINE Botサーバ�Eを停止すると、LINEからのコマンドを受信できなくなります、E
+
+### Q: 褁E��のユーザーから制御できますか�E�E
+
+A: 現在は`LINE_TARGET_USER_ID`に設定されたユーザーのみです。褁E��ユーザー対応�E今後�EアチE�EチE�Eトで実裁E��定です、E
+
+### Q: Discord Botでも同じことができますか�E�E
+
+A: 可能です。同様�E仕絁E��をDiscord Botにも実裁E��きます、E
+
+---
+
+## 次のスチE��チE
+
+- [メモリ管琁E��イド](MEMORY_MANAGEMENT.md)
+- [コスト管琁E��イド](COST_MANAGEMENT.md)
+- [トラブルシューチE��ング](TROUBLESHOOTING.md)
