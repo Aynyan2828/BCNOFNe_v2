@@ -15,20 +15,20 @@ import os
 from pathlib import Path
 from datetime import datetime
 import json
-from config.paths import BASE_DIR, DATA_DIR, ENGINE_DATA_DIR, LOG_DIR
 
 
 class CommandExecutor:
     """コマンド実行クラス（安全強化）"""
 
     # ====== 設定 ======
-    DEFAULT_CWD = BASE_DIR
+    DEFAULT_CWD = "/home/pi/BCNOFNe_v2"  # 作業ディレクトリ固定（必要なら変更）
 
-    # パス操作を許可するルート
+    # パス操作を許可するルート（方針B：この配下だけ触ってOK）
+    # ※あなたのプロジェクト実体に合わせて必要なら増やしてOK
     ALLOWED_ROOTS = [
-        str(BASE_DIR),
-        str(DATA_DIR),
-        str(ENGINE_DATA_DIR),
+        "/home/pi/BCNOFNe_v2",
+        "/home/pi/BCNOFNe_v2",
+        "/mnt/hdd",  # エンジンデータ保存先が /mnt/hdd 配下ならここ
     ]
 
     # 危険なコマンドのブラックリスト（文字列ベースで“補助”）
@@ -72,7 +72,7 @@ class CommandExecutor:
     def __init__(self, timeout: int = 30, max_output_size: int = 10000, audit_log_path: Optional[str] = None):
         self.timeout = timeout
         self.max_output_size = max_output_size
-        self.audit_log_path = audit_log_path or str(LOG_DIR / "command_audit.jsonl")
+        self.audit_log_path = audit_log_path or os.path.join(self.DEFAULT_CWD, "logs", "command_audit.jsonl")
         os.makedirs(os.path.dirname(self.audit_log_path), exist_ok=True)
 
     # ---------- パス検査 ----------

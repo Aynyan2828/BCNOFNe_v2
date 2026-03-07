@@ -11,7 +11,6 @@ import time
 from datetime import datetime
 from typing import Optional, Dict, Any
 from pathlib import Path
-from config.paths import SHIP_MODE_FILE, MODE_HISTORY_FILE
 
 
 class ShipMode:
@@ -67,8 +66,8 @@ class ShipMode:
     }
     
     DEFAULT_MODE = "autonomous"
-    STATE_FILE = SHIP_MODE_FILE
-    HISTORY_FILE = MODE_HISTORY_FILE
+    STATE_FILE = "/home/pi/BCNOFNe_v2/state/ship_mode.json"
+    HISTORY_FILE = "/home/pi/BCNOFNe_v2/state/mode_history.jsonl"
     
     def __init__(self):
         """初期化"""

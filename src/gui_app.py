@@ -14,19 +14,21 @@ import glob
 import subprocess
 from datetime import datetime
 from pathlib import Path
-from config.paths import (
-    BASE_DIR, LOG_DIR, DATA_DIR, AI_STATE_FILE, INBOX_FILE, HISTORY_DIR,
-    GOAL_HISTORY_FILE, SHIP_MODE_FILE, HEALTH_HISTORY_FILE, SHIPS_LOG_DIR,
-    MODE_HISTORY_FILE, MOOD_LOG_FILE, NAS_DIR
-)
 
 import streamlit as st
 
-# パス設定 (config.pathsに移行済み)
-AGENT_LOG = LOG_DIR / "agent.log"
-GOAL_HISTORY = GOAL_HISTORY_FILE
-HEALTH_HISTORY = HEALTH_HISTORY_FILE
-MOOD_LOG = MOOD_LOG_FILE
+# パス設定
+BASE_DIR = "/home/pi/BCNOFNe_v2"
+AI_STATE_FILE = "/var/run/ai_state.json"
+AGENT_LOG = os.path.join(BASE_DIR, "logs", "agent.log")
+INBOX_FILE = os.path.join(BASE_DIR, "commands", "inbox.jsonl")
+HISTORY_DIR = os.path.join(BASE_DIR, "commands", "history")
+GOAL_HISTORY = os.path.join(BASE_DIR, "memory", "goal_history.jsonl")
+SHIP_MODE_FILE = os.path.join(BASE_DIR, "state", "ship_mode.json")
+HEALTH_HISTORY = os.path.join(BASE_DIR, "state", "health_history.jsonl")
+SHIPS_LOG_DIR = os.path.join(BASE_DIR, "state", "ships_log")
+MODE_HISTORY_FILE = os.path.join(BASE_DIR, "state", "mode_history.jsonl")
+MOOD_LOG = os.path.join(BASE_DIR, "state", "mood_log.jsonl")
 
 # モード定義
 MODES = {
@@ -164,7 +166,7 @@ def get_service_status(service: str) -> str:
 def get_disk_usage() -> dict:
     import shutil
     result = {}
-    for name, path in [("SSD", BASE_DIR), ("HDD", NAS_DIR)]:
+    for name, path in [("SSD", BASE_DIR), ("HDD", "/mnt/hdd/archive")]:
         try:
             usage = shutil.disk_usage(path)
             result[name] = {

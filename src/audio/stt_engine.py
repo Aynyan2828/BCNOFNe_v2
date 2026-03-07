@@ -121,8 +121,8 @@ def create_stt_engine(config: dict) -> STTEngine:
     if engine_type == "whisper_cpp":
         cfg = config.get("whisper_cpp", {})
         return WhisperCppSTT(
-            binary=cfg.get("binary", "/app/whisper.cpp/main"),
-            model=cfg.get("model", "/app/whisper.cpp/models/ggml-tiny.bin"),
+            binary=cfg.get("binary", "/home/pi/whisper.cpp/main"),
+            model=cfg.get("model", "/home/pi/whisper.cpp/models/ggml-tiny.bin"),
             language=cfg.get("language", "ja"),
             threads=cfg.get("threads", 4),
         )

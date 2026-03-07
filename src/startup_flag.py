@@ -6,21 +6,19 @@
 
 import os
 from datetime import datetime, timedelta
-from typing import Optional
-from config.paths import STATE_DIR
 
 
 class StartupFlag:
     """起動フラグ管理クラス"""
     
-    def __init__(self, flag_file: Optional[str] = None):
+    def __init__(self, flag_file: str = "/home/pi/BCNOFNe_v2/.startup_flag"):
         """
         初期化
         
         Args:
-            flag_file: フラグファイルのパス（Noneならデフォルト）
+            flag_file: フラグファイルのパス
         """
-        self.flag_file = flag_file or str(STATE_DIR / ".startup_flag")
+        self.flag_file = flag_file
     
     def should_send_startup_notification(self, cooldown_minutes: int = 5) -> bool:
         """

@@ -1,24 +1,28 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-shipOS OLED g~y]~00g~g~yg~s]~s]~;S]~|]~i v2.0 z0Ubl0]~0]~00ڏ0
+shipOS OLED ステータスコントローラ
+OLEDDisplay ドライバを使い、起動テロップ・自己診断・5行表示を制御
 
-fhIz]~lg~dg~bg~f]~0
-  f0-3: ?szwfg~yg~o]~m]~|]~k]~0]~000Wsbl000
-         shipOS: SAIL >===>  DEST: DYOR_ISLAND  AI: (`-w-')
-  f0:   Wz
-YahIz TEMP:45C DISK:32%
-  f0:   ?szwf]~0]~00 LAN: 192.168.x.x  TS: 100.x.x.x
+表示レイアウト（5行）:
+  1: BCNOFNe:SAIL (Scrolling)
+  2: DEST:{goal}
+  3: HELM:{state}
+  4: TEMP:{cpu}C DISK:{disk}%
+  5: IP:{LAN} TS:{Tailscale}
 """
 
 import os
 import time
 import subprocess
-import threading
 import logging
-from typing import Dict, Optional
+from typing import Dict
+from pathlib import Path
+import psutil
+from PIL import Image, ImageDraw, ImageFont
+from version import get_version
 
-# OLEDDisplay]~\g~d]~Rg~d]~s]~4f0]~0
+# OLEDDisplayドライバをインポート
 try:
     import sys
     sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'hardware'))
@@ -31,49 +35,35 @@ logger = logging.getLogger(__name__)
 
 
 class OLEDStatus:
-    """shipOS OLED g~y]~00g~g~yg~s]~s]~;S]~|]~i v2.0 z0Ub]~0]~00ڏ0""
+    """shipOS OLED ステータスコントローラ"""
 
-    # MwXnu0
+    # 起動段階
     STAGE_INIT = "INIT"
     STAGE_LOAD = "LOAD"
     STAGE_DIAG = "DIAG"
     STAGE_READY = "READY"
     STAGE_RUNNING = "RUNNING"
 
-    # ]~0]~00m0
-    SCROLL_SPEED = 0.20       # X0g~y]~00]~0
-    TELOP_PADDING = "   "     # ]~0]~00⚙0]~0E0]~sg~p
-    MAX_CHARS = 21            # 1f_0[gfhIzA0msq
-
     def __init__(self):
         self.current_stage = self.STAGE_INIT
-        self._running = False
-        self._scroll_thread = None
-
-        # ]~0]~000ny0NdY:~]NIVtAp?o}00
-        self._mode_line = "shipOS: SAIL >===>"     # f0: Wz0
-        self._dest_telop = "DEST: NONE   "          # f0: g~yg~o]~m]~|]~k
-        self._ai_telop = "AI: (-_-)   "             # f0: g~yg~o]~m]~|]~k
-        self._hw_line = "TEMP:--C DISK:--%"         # f0: Wz0
-        self._ip_telop = "LAN: ---.---.---.---  TS: OFFLINE   "  # f0: g~yg~o]~m]~|]~k
+        self.current_ip = "取得中..."
+        self.ts_ip = "OFFLINE"
         
-        # g~yg~o]~m]~|]~kg~j]~]0]~00
-        self._dest_offset = 0
-        self._ai_offset = 0
-        self._ip_offset = 0
-        
-        # ]~m]~0Q0
-        self._lock = threading.Lock()
+        # スクロール用
+        version = get_version()
+        self.banner_text = f"BCNOFNe v{version} : SAIL"
+        self.scroll_pos = 127
+        self.scroll_speed = 4  # 高速化 (以前より速く)
 
-        # OLEDDisplay]~\g~d]~Rih
+        # OLEDDisplayドライバを利用
         if OLED_DRIVER_AVAILABLE:
             self.display = OLEDDisplay()
         else:
             self.display = None
-            logger.warning("OLEDDisplay]~\g~d]~!:~f|xU^zp0]~|]~O|0)
+            logger.warning("OLEDDisplayドライバなし（開発環境モード）")
 
     def _render(self, lines: list):
-        """]~\g~d]~CSujp:~gf_RfhIz"""
+        """ドライバ経由で行を表示"""
         if self.display:
             self.display.render_lines(lines)
         else:
@@ -82,193 +72,55 @@ class OLEDStatus:
                 print(f"  {line}")
             print("=" * 30)
 
-    # ====================
-    # IP?~0
-    # ====================
-    def _get_lan_ip(self) -> str:
-        """LAN IPg~b]~\g~yg~Sf|0ailscale 100.x.x.xg~^RS|0""
+    def _get_ip(self) -> str:
+        """IPアドレスを取得 (LAN & Tailscale)"""
+        lan_ip = "NONE"
+        ts_ip = "OFFLINE"
         try:
+            # LAN IP
             result = subprocess.run(
                 ["hostname", "-I"],
-                capture_output=True, text=True, timeout=3
+                capture_output=True, text=True, timeout=2
             )
             ips = result.stdout.strip().split()
-            # 100.x.x.x00ailscale CGNAT0\!IPv6g~^R0
-            lan_ips = [ip for ip in ips if not ip.startswith("100.") and ":" not in ip]
-            return lan_ips[0] if lan_ips else "---.---.---.---"
-        except Exception:
-            return "---.---.---.---"
-
-    def _get_tailscale_ip(self) -> str:
-        """Tailscale IPg~S0""
-        try:
-            result = subprocess.run(
+            if ips:
+                lan_ip = ips[0]
+            
+            # Tailscale IP
+            ts_result = subprocess.run(
                 ["tailscale", "ip", "-4"],
-                capture_output=True, text=True, timeout=3
+                capture_output=True, text=True, timeout=2
             )
-            ip = result.stdout.strip()
-            return ip if ip else "OFFLINE"
+            if ts_result.returncode == 0:
+                ts_ip = ts_result.stdout.strip()
+            
+            self.ts_ip = ts_ip
+            return lan_ip
         except Exception:
-            return "OFFLINE"
+            return "ERR"
 
     # ====================
-    # ]~0]~000nyVtAp
-    # ====================
-    def update_telop_content(
-        self,
-        mode_line: Optional[str] = None,
-        dest_telop: Optional[str] = None,
-        ai_telop: Optional[str] = None,
-        hw_line: Optional[str] = None,
-        ip_telop: Optional[str] = None
-    ):
-        """
-        ]~0]~000nyg~dY:~]NIVtAp
-
-        Args:
-            mode_line: f0 Wz
-YahIz0;S]~|]~0ʕjfjawQ|0
-            dest_telop: f0 g~yg~o]~m]~|]~k0\{T|0
-            ai_telop: f0 g~yg~o]~m]~|]~k00IvwQ|0
-            hw_line: f0 Wz2Y|Wxif+]~0E0g~yg~o00
-            ip_telop: f0 g~yg~o]~m]~|]~k00P00
-        """
-        with self._lock:
-            if mode_line is not None:
-                self._mode_line = mode_line
-            if dest_telop is not None:
-                self._dest_telop = dest_telop
-            if ai_telop is not None:
-                self._ai_telop = ai_telop
-            if hw_line is not None:
-                self._hw_line = hw_line
-            if ip_telop is not None:
-                self._ip_telop = ip_telop
-
-    def update_from_ai_state(self):
-        """AIState:~]NIjX\Ap"""
-        try:
-            from ai_state import get_state
-            state = get_state()
-            state._load()  # [Apg~[jm:~|:~
-            
-            # CPUif?~0
-            try:
-                with open("/sys/class/thermal/thermal_zone0/temp", "r") as f:
-                    state.cpu_temp = float(f.read().strip()) / 1000.0
-            except Exception:
-                pass
-            
-            # ]~0E0g~yg~oh0S0
-            try:
-                import psutil
-                disk = psutil.disk_usage("/")
-                state.disk_percent = disk.percent
-            except Exception:
-                pass
-            
-            # IP?~0
-            state.lan_ip = self._get_lan_ip()
-            state.ts_ip = self._get_tailscale_ip()
-            state.save()
-            
-            mode_name = state.get_mode_name()
-            sail = state.get_sail()
-            dest = state.goal if state.goal else "NONE"
-            face = state.get_face()
-            
-            self.update_telop_content(
-                mode_line=f"shipOS: {mode_name} {sail}",
-                dest_telop=f"DEST: {dest}   ",
-                ai_telop=f"AI: {face}   ",
-                hw_line=state.build_hw_line(),
-                ip_telop=state.build_ip_telop(),
-            )
-        except Exception as e:
-            logger.error(f"AIStateVtApg~h]~i]~|: {e}")
-
-    # ====================
-    # Ub]~0]~00g~yg~o]~m]~|]~k
-    # ====================
-    def _scroll_text(self, text: str, offset: int) -> str:
-        """]~0O0g~y]~;SRg~yg~o]~m]~|]~kfhIz"""
-        if len(text) <= self.MAX_CHARS:
-            return text
-        doubled = text + text
-        start = offset % len(text)
-        return doubled[start:start + self.MAX_CHARS]
-
-    def _scroll_worker(self):
-        """i0]~m]~0O0]~sg~p]~{]~0]~00g~yg~o]~m]~|]~k]~o]~|g~k]~|"""
-        refresh_counter = 0
-        
-        while self._running:
-            try:
-                with self._lock:
-                    mode_text = self._mode_line
-                    dest_text = self._dest_telop
-                    ai_text = self._ai_telop
-                    ip_text = self._ip_telop
-                    hw_text = self._hw_line
-
-                # f0: WzX]~|]~ahIz
-                line1 = mode_text[:self.MAX_CHARS]
-
-                # f0: DESTg~yg~o]~m]~|]~k
-                line2 = self._scroll_text(dest_text, self._dest_offset)
-
-                # f0: AIv]N[0g~o]~m]~|]~k
-                line3 = self._scroll_text(ai_text, self._ai_offset)
-
-                # f0: IPg~yg~o]~m]~|]~k
-                line5 = self._scroll_text(ip_text, self._ip_offset)
-
-                #  Q$R
-                lines = [line1, line2, line3, hw_text[:self.MAX_CHARS], line5]
-                self._render(lines)
-
-                # g~j]~]0]~00VtAp0a0:~hf0:~n:~g~yg~o]~m]~|]~k00
-                if len(dest_text) > self.MAX_CHARS:
-                    self._dest_offset += 1
-                if len(ai_text) > self.MAX_CHARS:
-                    self._ai_offset += 1
-                if len(ip_text) > self.MAX_CHARS:
-                    self._ip_offset += 1
-
-                # X`'0!AIv]N!IPVtAp000XuP:~h00
-                refresh_counter += 1
-                if refresh_counter >= int(30 / self.SCROLL_SPEED):
-                    self.update_from_ai_state()
-                    refresh_counter = 0
-
-                time.sleep(self.SCROLL_SPEED)
-
-            except Exception as e:
-                logger.error(f"]~0]~00g~h]~i]~|: {e}")
-                time.sleep(1)
-
-    # ====================
-    # Mw0]~m]~00
+    # 起動テロップ
     # ====================
     def show_startup_telop(self):
-        """shipOSMw0]~m]~00"""
+        """BCNOFNe起動テロップ"""
         frames = [
-            ["", "  shipOS v4.0", "  BCNOFNe", "  Boot...", ""],
-            ["=== BOOT ===", "  Engine:  CHECK", "  Comms:   CHECK", "  Storage: CHECK", "  Audio:   CHECK"],
+            ["", "   BCNOFNe", "    ShipOS", "  起動開始...", ""],
+            ["=== BOOT ===", "  Engine:  CHECK", "  Helm:    CHECK", "  Comms:   CHECK", "  Storage: CHECK"],
         ]
         for frame in frames:
             self._render(frame)
             time.sleep(1.5)
 
     # ====================
-    # jqzAm
+    # 自己診断
     # ====================
     def run_diagnostics(self) -> Dict[str, bool]:
-        """MwXQjqzAm"""
+        """起動時自己診断"""
         results = {}
         self.current_stage = self.STAGE_DIAG
 
-        # 1) AI]~bg~x]~e]~|]~k
+        # 1) AIモジュール
         self._render(["[DIAG]", "AI modules..", "", "", ""])
         try:
             import agent_core  # noqa: F401
@@ -281,8 +133,7 @@ YahIz0;S]~|]~0ʕjfjawQ|0
         time.sleep(0.5)
 
         # 2) SSD
-        from pathlib import Path
-        ssd_path = Path("/home/pi/autonomous_ai")
+        ssd_path = Path("/home/pi/BCNOFNe_v2")
         ssd_ok = ssd_path.exists() and os.access(str(ssd_path), os.W_OK)
         results["ssd"] = ssd_ok
         self._render(["[DIAG]", f"SSD: {'OK' if ssd_ok else 'NG'}", "", "", ""])
@@ -295,21 +146,21 @@ YahIz0;S]~|]~0ʕjfjawQ|0
         self._render(["[DIAG]", f"HDD: {'OK' if hdd_ok else 'NOT MOUNT'}", "", "", ""])
         time.sleep(0.3)
 
-        # 4) ]~*0]~;S]~|g~o
-        lan_ip = self._get_lan_ip()
-        net_ok = lan_ip != "---.---.---.---"
+        # 4) ネットワーク
+        self.current_ip = self._get_ip()
+        net_ok = self.current_ip not in ("NONE", "NET ERR")
         results["network"] = net_ok
-        self._render(["[DIAG]", f"NET: {'OK' if net_ok else 'NG'}", f"IP: {lan_ip}", "", ""])
+        self._render(["[DIAG]", f"NET: {'OK' if net_ok else 'NG'}", f"IP: {self.current_ip}", "", ""])
         time.sleep(0.3)
 
-        # HQhg~u]~i]~|
+        # 結果サマリー
         ok_count = sum(1 for v in results.values() if v)
         total = len(results)
         self._render([
             "=== DIAG DONE ===",
             f"  {ok_count}/{total} passed",
             "",
-            f"  IP: {lan_ip}",
+            f"  IP: {self.current_ip}",
             ""
         ])
         time.sleep(1)
@@ -318,74 +169,116 @@ YahIz0;S]~|]~0ʕjfjawQ|0
         return results
 
     # ====================
-    # ]~ig~d]~W0g~dg~o]~k
+    # 5行表示（メイン）
+    # ====================
+    def update_display(
+        self,
+        goal: str = "",
+        state: str = "IDLE",
+        task: str = ""
+    ):
+        """
+        5行ステータス表示を更新
+
+        Args:
+            goal: 現在の目標
+            state: AI状態
+            task: 現在のタスク
+        """
+        state_map = {
+            "Idle": "WATCH",
+            "Planning": "HELM",
+            "Acting": "ENGINE",
+            "Moving Files": "CARGO",
+            "Error": "DAMAGE",
+            "Wait Approval": "STANDBY",
+        }
+        display_state = state_map.get(state, state[:6].upper())
+
+        # スクロール更新
+        self.scroll_pos -= self.scroll_speed
+        if self.scroll_pos < -120:
+            self.scroll_pos = 127
+            
+        banner = " " * (self.scroll_pos // 6) + self.banner_text if self.scroll_pos > 0 else self.banner_text[abs(self.scroll_pos)//6:]
+        # Note: 簡易スクロール（文字単位）
+        
+        goal_short = goal[:13] if goal else "---"
+        task_short = task[:14] if task else "-"
+
+        # ボイスモードの読み込み
+        voice_mode = "HYB"
+        try:
+            import json
+            if os.path.exists("/var/run/ai_audio_state.json"):
+                with open("/var/run/ai_audio_state.json", "r") as f:
+                    voice_mode = json.load(f).get("voice_mode", "HYB")
+        except:
+            pass
+
+        lines = [
+            banner,
+            f"DEST:{goal_short}",
+            f"HELM:{display_state} [{voice_mode}]",
+            f"TEMP:-- DISK:--%",
+            f"IP:{self.current_ip} TS:{self.ts_ip[:10]}",
+        ]
+
+        # CPU温度/ディスクをできれば取得
+        try:
+            with open("/sys/class/thermal/thermal_zone0/temp", "r") as f:
+                cpu_t = float(f.read().strip()) / 1000.0
+            import psutil
+            disk = psutil.disk_usage("/")
+            lines[3] = f"TEMP:{cpu_t:.0f}C DISK:{disk.percent:.0f}%"
+        except Exception:
+            pass
+
+        self._render(lines)
+
+    # ====================
+    # ライフサイクル
     # ====================
     def set_running(self):
-        """Running?u1_!X{f0z0]~0]~00Sg0""
+        """Running段階に移行"""
         self.current_stage = self.STAGE_RUNNING
-        self._running = True
-        
-        # OfS\AIv:S\Ap
-        self.update_from_ai_state()
-        
-        # ]~0]~00g~y]~l]~00Sg0
-        self._scroll_thread = threading.Thread(
-            target=self._scroll_worker, daemon=True
-        )
-        self._scroll_thread.start()
-        logger.info("OLED: ]~0]~00]~b]~|]~\0Mw0)
+        logger.info("OLED: RUNNING段階へ移行")
 
     def show_shutdown(self):
-        """g~w]~c]~00]~g~f]~sfhIz"""
-        self._running = False
-        time.sleep(0.3)  # g~yg~o]~m]~|]~kg~y]~l]~00ۆambg~~0%
+        """シャットダウン表示"""
         self._render([
-            "", "  shipOS", "  Shutdown...", "  See you,", "  Master"
+            "", "  BCNOFNe", "  Shutdown...", "  See you,", "  Master"
         ])
         time.sleep(2)
         self.clear()
 
     def stop(self):
-        """ۆamb"""
-        self._running = False
+        """停止"""
         self.show_shutdown()
 
     def clear(self):
-        """{bg~o]~jg~b"""
+        """画面クリア"""
         if self.display:
             self.display.clear()
 
-    # ]~lg~lg~w]~|HT
-    def update_display(self, goal: str = "", state: str = "IDLE", task: str = ""):
-        """]~lg~lg~w]~|HT: ]~0]~000nyg~HT\Ap"""
-        try:
-            from ai_state import get_state
-            ai = get_state()
-            ai.goal = goal
-            ai.save()
-            self.update_from_ai_state()
-        except Exception:
-            pass
 
-
-# ]~0[0]~Qu
+# テスト用
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
     oled = OLEDStatus()
 
-    print("=== Mw0]~m]~00 ===")
+    print("=== 起動テロップ ===")
     oled.show_startup_telop()
 
-    print("\n=== jqzAm ===")
+    print("\n=== 自己診断 ===")
     results = oled.run_diagnostics()
     for k, v in results.items():
         print(f"  {k}: {'OK' if v else 'FAIL'}")
 
-    print("\n=== ]~0]~00]~b]~|]~0===")
+    print("\n=== 5行表示 ===")
     oled.set_running()
-    
-    try:
-        while True:
-            time.sleep(1)
-    except KeyboardInterrupt:
-        oled.stop()
+    oled.update_display(
+        goal="ファイルを整理する",
+        state="Acting",
+        task="iter#42"
+    )

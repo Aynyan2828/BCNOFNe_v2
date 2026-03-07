@@ -1,1 +1,1 @@
-# BCNOFNe Hardware Package
+# shipOS source package

@@ -42,9 +42,9 @@ PHRASES = [
     "うん、わかった",
 ]
 
-CACHE_DIR = os.getenv("VOICEVOX_CACHE_DIR", os.path.join(os.path.dirname(__file__), "cache"))
-CORE_DIR = os.getenv("VOICEVOX_CORE_DIR", "/app/voicevox/voicevox_core")
-SPEAKER_ID = int(os.getenv("VOICEVOX_SPEAKER_ID", "47"))  # ナースロボ＿タイプT（ノーマル）
+CACHE_DIR = os.path.join(os.path.dirname(__file__), "cache")
+CORE_DIR = os.path.expanduser("~/voicevox/voicevox_core")
+SPEAKER_ID = 47  # ナースロボ＿タイプT（ノーマル）
 
 
 def cache_key(text: str) -> str:

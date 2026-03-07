@@ -20,7 +20,6 @@ import signal
 from enum import Enum
 from typing import Optional, Dict, Any
 from pathlib import Path
-from config.paths import AI_STATE_FILE, INBOX_FILE, LOG_DIR
 
 # 同パッケージ/他モジュールからインポート
 try:
@@ -85,7 +84,7 @@ class AudioManager:
         self._running = False
         
         # AI状態ファイル（OLED/GUI連携用）
-        self.ai_audio_state_file = AI_STATE_FILE.parent / "ai_audio_state.json"
+        self.ai_audio_state_file = "/var/run/ai_audio_state.json"
         
         # 音量設定
         vol_cfg = config.get("volume", {})
@@ -183,7 +182,8 @@ class AudioManager:
                 
             # もし `ai_state.json` もあれば、そこに `voice_mode` を追記する
             # oled_fan_controller は基本 `ai_state.json` から読むため。
-            if AI_STATE_FILE.exists():
+            AI_STATE_FILE = "/tmp/shipos_ai_state.json"
+            if os.path.exists(AI_STATE_FILE):
                 with open(AI_STATE_FILE, "r", encoding="utf-8") as as_f:
                      as_data = json.load(as_f)
                 as_data["voice_mode"] = mode
@@ -275,7 +275,7 @@ class AudioManager:
             logger.info(f"[AudioManager] 認識: {text}")
             
             # システム全体のインボックスに送信 (LLM回答用)
-            inbox_file = INBOX_FILE
+            inbox_file = "/home/pi/BCNOFNe_v2/commands/inbox.jsonl"
             try:
                 import json as _json
                 event_data = {
@@ -739,7 +739,7 @@ def main():
         level=logging.INFO,
         format='[%(asctime)s] [%(levelname)s] %(name)s: %(message)s',
         handlers=[
-            logging.FileHandler(LOG_DIR / "audio.log"),
+            logging.FileHandler("/home/pi/BCNOFNe_v2/logs/audio.log"),
             logging.StreamHandler(),
         ]
     )

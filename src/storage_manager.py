@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-g~y]~;S]~|g~xa0g~x]~e]~|]~k
-SSD/HDD;Nqd`!NASq[0
+ストレージ管理モジュール
+SSD/HDD階層化とNAS共有
 """
 
 import os
@@ -15,44 +15,43 @@ import json
 
 
 class StorageManager:
-    """g~y]~;S]~|g~xa0Q0]~ig~y"""
+    """ストレージ管理クラス"""
     
     def __init__(
         self,
-        ssd_path: str = "/home/pi/autonomous_ai",
+        ssd_path: str = "/home/pi/BCNOFNe_v2",
         hdd_path: str = "/mnt/hdd/archive",
         access_threshold_days: int = 30,
-        config_file: str = "/home/pi/autonomous_ai/storage_config.json"
+        config_file: str = "/home/pi/BCNOFNe_v2/storage_config.json"
     ):
         """
-        Df`0
+        初期化
         
         Args:
-            ssd_path: SSD:~n]~N[0
-            hdd_path: HDD:~n]~N[0
-            access_threshold_days: [jg~bg~og~{g~yLe(p:~n~߆d
-            config_file: mX0g~ag~d]~k:~n]~N[0
+            ssd_path: SSDのパス
+            hdd_path: HDDのパス
+            access_threshold_days: 未アクセス日数の閾値
+            config_file: 設定ファイルのパス
         """
         self.ssd_path = Path(ssd_path)
         self.hdd_path = Path(hdd_path)
         self.access_threshold_days = access_threshold_days
         self.config_file = Path(config_file)
         
-        # ]~0E0]~lg~o]~;Sa0
+        # ディレクトリ作成
         self.ssd_path.mkdir(parents=True, exist_ok=True)
         self.hdd_path.mkdir(parents=True, exist_ok=True)
         
-        # m
-Yjm:~|:~
+        # 設定読み込み
         self.config = self._load_config()
     
     def _load_config(self) -> Dict:
-        """mX0g~ag~d]~kg~[jm:~|:~"""
+        """設定ファイルを読み込み"""
         if self.config_file.exists():
             with open(self.config_file, 'r', encoding='utf-8') as f:
                 return json.load(f)
         
-        # ]~00g~i]~k]~hm0
+        # デフォルト設定
         return {
             "exclude_patterns": [
                 "*.log",
@@ -67,21 +66,19 @@ Yjm:~|:~
         }
     
     def _save_config(self):
-        """mX0g~ag~d]~kg~CROfm0""
+        """設定ファイルを保存"""
         with open(self.config_file, 'w', encoding='utf-8') as f:
             json.dump(self.config, f, ensure_ascii=False, indent=2)
     
     def get_disk_usage(self, path: str) -> Dict:
         """
-        ]~0E0g~yg~ohe
-NR?~0
+        ディスク使用量を取得
         
         Args:
-            path: ]~"I0]~0Q0:~6TK]~N[0
+            path: チェックするパス
             
         Returns:
-            heWN0cq:~n
-j]
+            使用量情報の辞書
         """
         try:
             stat = shutil.disk_usage(path)
@@ -92,18 +89,18 @@ j]
                 "percent": (stat.used / stat.total) * 100 if stat.total > 0 else 0
             }
         except Exception as e:
-            print(f"]~0E0g~yg~oheNSRJ0]~i]~|: {e}")
+            print(f"ディスク使用量取得エラー: {e}")
             return {}
     
     def find_old_files(self, days: int = None) -> List[Path]:
         """
-        ?d:~00g~ag~d]~kg~HTdatb
+        古いファイルを検索
         
         Args:
-            days: [jg~bg~og~{g~yLe(p0W kX :~j:~0t7;S0mXdg~CR}h00
+            days: 未アクセス日数（指定しない場合は設定値を使用）
             
         Returns:
-            ?d:~00g~ag~d]~k:~n]~jg~y]~0
+            古いファイルのリスト
         """
         if days is None:
             days = self.access_threshold_days
@@ -113,15 +110,15 @@ j]
         
         try:
             for file_path in self.ssd_path.rglob("*"):
-                # ]~0E0]~lg~o]~;S:~og~yg~m]~00
+                # ディレクトリはスキップ
                 if not file_path.is_file():
                     continue
                 
-                # d`0g~]~|]~s]~"I0]~0Q0
+                # 除外パターンチェック
                 if self._should_exclude(file_path):
                     continue
                 
-                # g~bg~og~{g~yN0O]~"I0]~0Q0
+                # アクセス時間チェック
                 atime = datetime.fromtimestamp(file_path.stat().st_atime)
                 if atime < threshold_time:
                     old_files.append(file_path)
@@ -129,18 +126,18 @@ j]
             return old_files
             
         except Exception as e:
-            print(f"?d:~00g~ag~d]~katbg~h]~i]~|: {e}")
+            print(f"古いファイル検索エラー: {e}")
             return []
     
     def _should_exclude(self, file_path: Path) -> bool:
         """
-        ]~C0g~d]~kg~^R`&:~y:~*]~"I0]~0Q0
+        ファイルを除外すべきかチェック
         
         Args:
-            file_path: ]~C0g~d]~k]~N[0
+            file_path: ファイルパス
             
         Returns:
-            d`&:~y:~*!g~krue
+            除外すべきならTrue
         """
         for pattern in self.config.get("exclude_patterns", []):
             if file_path.match(pattern):
@@ -149,47 +146,46 @@ j]
     
     def move_to_hdd(self, file_path: Path) -> bool:
         """
-        ]~C0g~d]~kg~DD:~kX{0
+        ファイルをHDDに移動
         
         Args:
-            file_path: X{&g~]N0g~ag~d]~k
+            file_path: 移動するファイル
             
         Returns:
-            N|:~R%g~krue
+            成功したらTrue
         """
         try:
-            # 6xǇ~]~N[0g~[hn0
+            # 相対パスを計算
             relative_path = file_path.relative_to(self.ssd_path)
             
-            # HDDs0OfmO0
+            # HDD上の保存先
             hdd_file_path = self.hdd_path / relative_path
             
-            # ]~0E0]~lg~o]~;Sa0
+            # ディレクトリ作成
             hdd_file_path.parent.mkdir(parents=True, exist_ok=True)
             
-            # ]~C0g~d]~kX{0
+            # ファイル移動
             shutil.move(str(file_path), str(hdd_file_path))
             
-            # g~w]~s]~a]~0Q0]~j]~sg~oa00;SL0]~RY0]~g]~s00
+            # シンボリックリンク作成（オプション）
             # file_path.symlink_to(hdd_file_path)
             
-            print(f"X{Rn_z0 {file_path} -> {hdd_file_path}")
+            print(f"移動完了: {file_path} -> {hdd_file_path}")
             return True
             
         except Exception as e:
-            print(f"]~C0g~d]~kX{J0]~i]~|: {e}")
+            print(f"ファイル移動エラー: {e}")
             return False
     
     def archive_old_files(self, dry_run: bool = False) -> Dict:
         """
-        ?d:~00g~ag~d]~kg~DD:~kg~b]~|g~kg~d]~0
+        古いファイルをHDDにアーカイブ
         
         Args:
-            dry_run: nW:~k:~oX{%:~X!Rz*0:~
+            dry_run: 実際には移動せずに確認のみ
             
         Returns:
-            najuHQh:~n
-j]
+            実行結果の辞書
         """
         old_files = self.find_old_files()
         
@@ -199,7 +195,7 @@ j]
             "failed_files": 0,
             "total_size": 0,
             "dry_run": dry_run,
-            "moved_details": []  # 700g~ag~d]~k:~nsrc/dst/size
+            "moved_details": []  # 各ファイルのsrc/dst/size
         }
         
         for file_path in old_files:
@@ -220,7 +216,7 @@ j]
                     else:
                         result["failed_files"] += 1
                 else:
-                    print(f"[DRY RUN] X{BzzNn0 {file_path} ({file_size} bytes)")
+                    print(f"[DRY RUN] 移動予定: {file_path} ({file_size} bytes)")
                     result["moved_files"] += 1
                     result["moved_details"].append({
                         "src": str(file_path),
@@ -229,23 +225,23 @@ j]
                     })
                     
             except Exception as e:
-                print(f"]~C0g~d]~kf0J0]~i]~|: {e}")
+                print(f"ファイル処理エラー: {e}")
                 result["failed_files"] += 1
         
         return result
     
-    def setup_nas(self, share_name: str = "autonomous_ai") -> bool:
+    def setup_nas(self, share_name: str = "BCNOFNe_v2") -> bool:
         """
-        NASq[\Rm2Y|0amba00
+        NAS共有を設定（Samba）
         
         Args:
-            share_name: q[Yr
+            share_name: 共有名
             
         Returns:
-            N|:~R%g~krue
+            成功したらTrue
         """
         try:
-            # Samba:~_F0]~sg~y]~;S0]~k:~L:~f:~0K:~rbz0
+            # Sambaがインストールされているか確認
             result = subprocess.run(
                 ["which", "smbd"],
                 capture_output=True,
@@ -253,11 +249,11 @@ j]
             )
             
             if result.returncode != 0:
-                print("g~h]~i]~|: Samba:~_F0]~sg~y]~;S0]~k:~L:~f:~0*":~^S")
-                print("g~d]~sg~y]~;S0]~k: sudo apt-get install samba")
+                print("エラー: Sambaがインストールされていません")
+                print("インストール: sudo apt-get install samba")
                 return False
             
-            # SambamX0g~ag~d]~k:~k}0
+            # Samba設定ファイルに追記
             samba_config = f"""
 [{share_name}]
     path = {self.hdd_path}
@@ -269,59 +265,57 @@ j]
     directory mask = 0755
 """
             
-            print("es]N0mXR /etc/samba/smb.conf :~k}	:~R; :~
-N%:~:")
+            print("以下の設定を /etc/samba/smb.conf に追加してください:")
             print(samba_config)
-            print("\nmX~_="{es]N0g~s]~i]~\Rna_ :~f:~
-N%:~:")
+            print("\n設定後、以下のコマンドを実行してください:")
             print("sudo systemctl restart smbd")
             print("sudo smbpasswd -a pi")
             
             return True
             
         except Exception as e:
-            print(f"NASmXJ0]~i]~|: {e}")
+            print(f"NAS設定エラー: {e}")
             return False
     
     def get_storage_summary(self) -> str:
         """
-        g~y]~;S]~|g~x:~n+"t0R?~0
+        ストレージの要約を取得
         
         Returns:
-            +"t0gć`0
+            要約文字列
         """
         ssd_usage = self.get_disk_usage(str(self.ssd_path))
         hdd_usage = self.get_disk_usage(str(self.hdd_path))
         
-        summary = "# g~y]~;S]~|g~xg~u]~i]~|\n\n"
+        summary = "# ストレージサマリー\n\n"
         
-        summary += "## SSDheASn"
+        summary += "## SSD使用量\n"
         if ssd_usage:
-            summary += f"- 7h0 {ssd_usage['total'] / (1024**3):.2f} GB\n"
-            summary += f"- h: {ssd_usage['used'] / (1024**3):.2f} GB\n"
-            summary += f"- hz:~0 {ssd_usage['free'] / (1024**3):.2f} GB\n"
-            summary += f"- h0 {ssd_usage['percent']:.1f}%\n"
+            summary += f"- 合計: {ssd_usage['total'] / (1024**3):.2f} GB\n"
+            summary += f"- 使用: {ssd_usage['used'] / (1024**3):.2f} GB\n"
+            summary += f"- 空き: {ssd_usage['free'] / (1024**3):.2f} GB\n"
+            summary += f"- 使用率: {ssd_usage['percent']:.1f}%\n"
         
-        summary += "\n## HDDheASn"
+        summary += "\n## HDD使用量\n"
         if hdd_usage:
-            summary += f"- 7h0 {hdd_usage['total'] / (1024**3):.2f} GB\n"
-            summary += f"- h: {hdd_usage['used'] / (1024**3):.2f} GB\n"
-            summary += f"- hz:~0 {hdd_usage['free'] / (1024**3):.2f} GB\n"
-            summary += f"- h0 {hdd_usage['percent']:.1f}%\n"
+            summary += f"- 合計: {hdd_usage['total'] / (1024**3):.2f} GB\n"
+            summary += f"- 使用: {hdd_usage['used'] / (1024**3):.2f} GB\n"
+            summary += f"- 空き: {hdd_usage['free'] / (1024**3):.2f} GB\n"
+            summary += f"- 使用率: {hdd_usage['percent']:.1f}%\n"
         
-        # ?d:~00g~ag~d]~k(p
+        # 古いファイル数
         old_files = self.find_old_files()
-        summary += f"\n## g~b]~|g~kg~d]~uTcL_n"
-        summary += f"- {self.access_threshold_days}Lees`g~bg~og~{g~y: {len(old_files)}]~C0g~d]~k\n"
+        summary += f"\n## アーカイブ候補\n"
+        summary += f"- {self.access_threshold_days}日以上未アクセス: {len(old_files)}ファイル\n"
         
         return summary
     
     def cleanup_temp_files(self) -> int:
         """
-        sN00g~ag~d]~kg~pd
+        一時ファイルを削除
         
         Returns:
-            OR:~R%]~C0g~d]~k(p
+            削除したファイル数
         """
         deleted_count = 0
         temp_patterns = ["*.tmp", "*.temp", "*.cache"]
@@ -332,60 +326,59 @@ N%:~:")
                     if file_path.is_file():
                         file_path.unlink()
                         deleted_count += 1
-                        print(f"OR: {file_path}")
+                        print(f"削除: {file_path}")
             
             return deleted_count
             
         except Exception as e:
-            print(f"sN00g~ag~d]~kORg~h]~i]~|: {e}")
+            print(f"一時ファイル削除エラー: {e}")
             return deleted_count
     
     def monitor_storage(self, threshold_percent: float = 80.0) -> Optional[Dict]:
         """
-        g~y]~;S]~|g~xg~$Xn\` 2~0f߆dg~[v04":~nIf;0
+        ストレージを監視し、閾値を超えたら警告
         
         Args:
-            threshold_percent: f;Of߆d0;S0]~|g~{]~s]~(|0
+            threshold_percent: 警告閾値（パーセント）
             
         Returns:
-            f;0cq0Nd_!:~NL:~pNone00
+            警告情報（問題なければNone）
         """
         ssd_usage = self.get_disk_usage(str(self.ssd_path))
         
         if ssd_usage and ssd_usage["percent"] > threshold_percent:
             return {
                 "level": "warning",
-                "message": f"SSDh02 {ssd_usage['percent']:.1f}%:~kUe :~~:~R%",
+                "message": f"SSD使用率が{ssd_usage['percent']:.1f}%に達しました",
                 "usage": ssd_usage,
-                "recommendation": "?d:~00g~ag~d]~k:~ng~b]~|g~kg~d]~`Rna_ :~f:~
-N%:~"
+                "recommendation": "古いファイルのアーカイブを実行してください"
             }
         
         return None
 
 
-# ]~0[0]~Qu
+# テスト用
 if __name__ == "__main__":
     storage = StorageManager(
         ssd_path="/tmp/test_ssd",
         hdd_path="/tmp/test_hdd"
     )
     
-    print("=== g~y]~;S]~|g~xg~u]~i]~| ===")
+    print("=== ストレージサマリー ===")
     print(storage.get_storage_summary())
     
-    print("\n=== ?d:~00g~ag~d]~katb ===")
+    print("\n=== 古いファイル検索 ===")
     old_files = storage.find_old_files(days=7)
-    print(f"]N%:~]N%:~n0g~ag~d]~k: {len(old_files)}߆0)
+    print(f"見つかったファイル: {len(old_files)}個")
     
-    print("\n=== g~b]~|g~kg~d]~nnaɛ|;S0]~ig~d]~i]~s00===")
+    print("\n=== アーカイブ実行（ドライラン） ===")
     result = storage.archive_old_files(dry_run=True)
-    print(f"Ǉ~Ζa]~C0g~d]~k: {result['total_files']}߆0)
-    print(f"7h;SW0g~dg~z: {result['total_size'] / (1024**2):.2f} MB")
+    print(f"対象ファイル: {result['total_files']}個")
+    print(f"合計サイズ: {result['total_size'] / (1024**2):.2f} MB")
     
-    print("\n=== g~y]~;S]~|g~x6c0===")
+    print("\n=== ストレージ監視 ===")
     alert = storage.monitor_storage(threshold_percent=50.0)
     if alert:
-        print(f"f;0 {alert['message']}")
+        print(f"警告: {alert['message']}")
     else:
-        print("`Wa_!:~0)
+        print("問題なし")

@@ -11,14 +11,13 @@ import glob
 from datetime import datetime, timedelta
 from typing import Dict, List, Any, Optional
 from pathlib import Path
-from config.paths import SHIPS_LOG_DIR
 from collections import Counter
 
 
 class ShipsLog:
     """航海日誌"""
     
-    LOG_DIR = SHIPS_LOG_DIR
+    LOG_DIR = "/home/pi/BCNOFNe_v2/state/ships_log"
     
     def __init__(self):
         os.makedirs(self.LOG_DIR, exist_ok=True)

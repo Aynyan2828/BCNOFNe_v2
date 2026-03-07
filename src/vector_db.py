@@ -12,7 +12,6 @@ import numpy as np
 from typing import List, Dict, Optional, Tuple
 from datetime import datetime
 from pathlib import Path
-from config.paths import DATA_DIR
 
 try:
     import chromadb
@@ -40,7 +39,7 @@ class VectorDatabase:
     def __init__(
         self,
         db_type: str = "chromadb",
-        db_dir: str = DATA_DIR / "vector_db",
+        db_dir: str = "/home/pi/BCNOFNe_v2/vector_db",
         api_key: Optional[str] = None,
         embedding_model: str = "text-embedding-3-small"
     ):
@@ -93,7 +92,7 @@ class VectorDatabase:
             
             # コレクション取得または作成
             self.collection = self.db.get_or_create_collection(
-                name="autonomous_ai_memory",
+                name="BCNOFNe_v2_memory",
                 metadata={"description": "自律AIの長期記憶"}
             )
             
@@ -334,7 +333,6 @@ def main():
     print("=== ChromaDBテスト ===")
     db = VectorDatabase(
         db_type="chromadb",
-        db_dir=DATA_DIR / "test_vector_db",
         api_key=os.getenv("OPENAI_API_KEY")
     )
     

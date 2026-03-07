@@ -11,7 +11,6 @@ import time
 from datetime import datetime
 from typing import Dict, Optional
 from openai import OpenAI
-from config.paths import DATA_DIR, LOG_DIR
 
 from memory import MemoryManager
 from executor import CommandExecutor
@@ -67,9 +66,9 @@ class AutonomousAgent:
     def __init__(
         self,
         api_key: str,
-        model: str = "gpt-4o-mini",
-        memory_dir: str = DATA_DIR / "memory",
-        log_dir: str = LOG_DIR
+        model: str = "gpt-4.1-mini",
+        memory_dir: str = "/home/pi/BCNOFNe_v2/memory",
+        log_dir: str = "/home/pi/BCNOFNe_v2/logs"
     ):
         """
         初期化
@@ -461,9 +460,9 @@ if __name__ == "__main__":
     # エージェント起動
     agent = AutonomousAgent(
         api_key=api_key,
-        model="gpt-4o-mini",
-        memory_dir=DATA_DIR / "memory",
-        log_dir=LOG_DIR
+        model="gpt-4.1-mini",
+        memory_dir="/home/pi/BCNOFNe_v2/memory",
+        log_dir="/home/pi/BCNOFNe_v2/logs"
     )
     
     # 自律ループ開始

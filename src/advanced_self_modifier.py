@@ -13,7 +13,6 @@ from typing import List, Dict, Optional, Tuple
 from datetime import datetime
 from pathlib import Path
 from openai import OpenAI
-from config.paths import BASE_DIR, BACKUP_DIR
 
 
 class AdvancedSelfModifier:
@@ -23,8 +22,8 @@ class AdvancedSelfModifier:
         self,
         api_key: str,
         model: str = "gpt-4.1-mini",
-        project_dir: str = BASE_DIR,
-        backup_dir: str = BACKUP_DIR,
+        project_dir: str = "/home/pi/BCNOFNe_v2",
+        backup_dir: str = "/home/pi/BCNOFNe_v2/backups",
         git_enabled: bool = True
     ):
         """

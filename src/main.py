@@ -14,15 +14,8 @@ import time
 import signal
 import json
 import threading
-import logging
 from datetime import datetime
 from typing import Optional
-
-from config.paths import DATA_DIR, LOG_DIR, BASE_DIR, ensure_dirs, ENGINE_DATA_DIR, DIARY_DIR, INBOX_FILE, CACHE_DIR
-from version import get_full_version_string
-
-# 起動ディレクトリを確保
-ensure_dirs()
 
 # 環境変数チェック
 required_env_vars = [
@@ -39,8 +32,10 @@ LINE_MAINTENANCE_NOTIFY = os.getenv("LINE_MAINTENANCE_NOTIFY", "false").lower() 
 missing_vars = [var for var in required_env_vars if not os.getenv(var)]
 if missing_vars:
     print(f"エラー: 以下の環境変数が設定されていません: {', '.join(missing_vars)}")
-    print(f"設定方法: {BASE_DIR}/.env ファイルを作成してください")
+    print("設定方法: /home/pi/BCNOFNe_v2/.env ファイルを作成してください")
     sys.exit(1)
+
+# モジュールインポート
 from agent_core import AutonomousAgent
 from memory import MemoryManager
 from executor import CommandExecutor
@@ -93,8 +88,8 @@ class IntegratedSystem:
         self.agent = AutonomousAgent(
             api_key=os.getenv("OPENAI_API_KEY"),
             model="gpt-4o-mini",
-            memory_dir=DATA_DIR / "memory",
-            log_dir=LOG_DIR
+            memory_dir="/home/pi/BCNOFNe_v2/memory",
+            log_dir="/home/pi/BCNOFNe_v2/logs"
         )
         
         self.discord = DiscordNotifier(
@@ -108,12 +103,12 @@ class IntegratedSystem:
         )
         
         self.storage = StorageManager(
-            ssd_path=DATA_DIR,
-            hdd_path=ENGINE_DATA_DIR.parent / "archive"
+            ssd_path="/home/pi/BCNOFNe_v2",
+            hdd_path="/mnt/hdd/archive"
         )
         
         self.billing = BillingGuard(
-            data_dir=DATA_DIR / "billing"
+            data_dir="/home/pi/BCNOFNe_v2/billing"
         )
         
         # Quick Responder（質問即時回答用）
@@ -220,7 +215,7 @@ class IntegratedSystem:
         def create_diary():
             try:
                 diary_text = self.ships_log.generate_daily_report()
-                save_path = DIARY_DIR / f"{datetime.now().strftime('%Y%m%d')}.txt"
+                save_path = f"/mnt/hdd/diary/{datetime.now().strftime('%Y%m%d')}.txt"
                 os.makedirs(os.path.dirname(save_path), exist_ok=True)
                 with open(save_path, "w", encoding="utf-8") as f:
                     f.write(diary_text)
@@ -238,7 +233,7 @@ class IntegratedSystem:
     def send_startup_notifications(self):
         """起動通知を送信（重複防止付き）"""
         # 起動フラグチェック
-        startup_flag = StartupFlag(DATA_DIR / ".startup_flag")
+        startup_flag = StartupFlag("/home/pi/BCNOFNe_v2/.startup_flag")
         
         if not startup_flag.should_send_startup_notification(cooldown_minutes=5):
             print("起動通知は最近5分以内に送信済みです。スキップします。")
@@ -275,7 +270,7 @@ class IntegratedSystem:
         - 後方互換: user_commands.jsonl もサポート
         """
         # === 新形式: inbox.jsonl ===
-        inbox_file = INBOX_FILE
+        inbox_file = "/home/pi/BCNOFNe_v2/commands/inbox.jsonl"
         
         if os.path.exists(inbox_file):
             try:
@@ -297,7 +292,7 @@ class IntegratedSystem:
                 self.agent.log(f"インボックス処理エラー: {e}", "ERROR")
         
         # === 後方互換: user_commands.jsonl ===
-        legacy_file = DATA_DIR / "commands" / "user_commands.jsonl"
+        legacy_file = "/home/pi/BCNOFNe_v2/commands/user_commands.jsonl"
         
         if os.path.exists(legacy_file):
             try:
@@ -320,7 +315,7 @@ class IntegratedSystem:
             except Exception as e:
                 self.agent.log(f"レガシーコマンド読み取りエラー: {e}", "ERROR")
     
-    AUDIO_CMD_FILE = str(CACHE_DIR / "shipos_audio_cmd.json")
+    AUDIO_CMD_FILE = "/tmp/shipos_audio_cmd.json"
     
     def _send_audio_cmd(self, action: str, params: dict):
         """AudioManagerに音声コマンドを送信（ファイルベースIPC）"""

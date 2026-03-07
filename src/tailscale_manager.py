@@ -11,7 +11,6 @@ import logging
 import subprocess
 from typing import Dict, Optional, List
 from pathlib import Path
-from config.paths import DATA_DIR
 
 
 class TailscaleManager:
@@ -20,7 +19,7 @@ class TailscaleManager:
     def __init__(self):
         """初期化"""
         self.logger = logging.getLogger(__name__)
-        self.config_file = DATA_DIR / "tailscale_config.json"
+        self.config_file = Path("/home/pi/BCNOFNe_v2/tailscale_config.json")
         self.config = self._load_config()
         
         self.logger.info("Tailscale管理システムを初期化しました")

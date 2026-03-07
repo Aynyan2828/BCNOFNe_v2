@@ -11,7 +11,6 @@ import time
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Dict, Optional, Tuple
-from config.paths import DATA_DIR
 
 
 class BillingGuard:
@@ -47,7 +46,7 @@ class BillingGuard:
     
     def __init__(
         self,
-        data_dir: str = DATA_DIR / "billing",
+        data_dir: str = "/home/pi/BCNOFNe_v2/billing",
         start_date: Optional[str] = None
     ):
         """
@@ -403,7 +402,7 @@ class BillingGuard:
 
 # テスト用
 if __name__ == "__main__":
-    guard = BillingGuard(data_dir=DATA_DIR / "test_billing")
+    guard = BillingGuard(data_dir="/tmp/test_billing")
     
     print("=== 課金サマリー ===")
     print(guard.get_summary())

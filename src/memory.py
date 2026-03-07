@@ -11,13 +11,12 @@ from datetime import datetime
 from pathlib import Path
 from typing import List, Dict, Optional
 import hashlib
-from config.paths import DATA_DIR
 
 
 class MemoryManager:
     """長期記憶管理クラス"""
     
-    def __init__(self, base_dir: str = DATA_DIR / "memory"):
+    def __init__(self, base_dir: str = "/home/pi/BCNOFNe_v2/memory"):
         """
         初期化
         
@@ -355,7 +354,7 @@ class MemoryManager:
 # テスト用
 if __name__ == "__main__":
     # テスト実行
-    memory = MemoryManager(base_dir=DATA_DIR / "memory_test")
+    memory = MemoryManager(base_dir="/tmp/test_memory")
     
     # メモリ書き込みテスト
     memory.write_memory("test_20260219_120000.txt", "これはテストメモリです。")

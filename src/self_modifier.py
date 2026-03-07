@@ -12,7 +12,6 @@ from datetime import datetime
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 from openai import OpenAI
-from config.paths import BASE_DIR, DATA_DIR, LOG_DIR, BACKUP_DIR
 
 
 class SelfModifier:
@@ -58,10 +57,10 @@ class SelfModifier:
     def __init__(
         self,
         api_key: str,
-        model: str = "gpt-4o-mini",
-        source_dir: str = BASE_DIR / "src",
-        backup_dir: str = BACKUP_DIR,
-        log_dir: str = LOG_DIR
+        model: str = "gpt-4.1-mini",
+        source_dir: str = "/home/pi/BCNOFNe_v2/src",
+        backup_dir: str = "/home/pi/BCNOFNe_v2/backups",
+        log_dir: str = "/home/pi/BCNOFNe_v2/logs"
     ):
         """
         初期化
@@ -428,8 +427,8 @@ if __name__ == "__main__":
     
     modifier = SelfModifier(
         api_key=os.getenv("OPENAI_API_KEY"),
-        source_dir=BASE_DIR / "test_src",
-        backup_dir=DATA_DIR / "test_backup"
+        source_dir="/tmp/test_src",
+        backup_dir="/tmp/test_backup"
     )
     
     # テストファイルを作成

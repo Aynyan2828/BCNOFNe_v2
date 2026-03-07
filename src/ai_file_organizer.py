@@ -14,7 +14,6 @@ from typing import List, Dict, Optional, Tuple
 from pathlib import Path
 from datetime import datetime
 from openai import OpenAI
-from config.paths import NAS_DIR
 import mimetypes
 
 
@@ -25,8 +24,8 @@ class AIFileOrganizer:
         self,
         api_key: str,
         model: str = "gpt-4.1-mini",
-        base_dir: str = NAS_DIR,
-        organized_dir: str = NAS_DIR / "organized"
+        base_dir: str = "/home/pi/BCNOFNe_v2/nas",
+        organized_dir: str = "/home/pi/BCNOFNe_v2/nas/organized"
     ):
         """
         初期化

@@ -15,17 +15,16 @@ import time
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Dict, List, Any
-from config.paths import DATA_DIR, LOG_DIR, BASE_DIR
 
 
 class FailSafe:
     """自己修復エンジン"""
     
-    BASE_DIR = BASE_DIR
-    LOG_DIR = LOG_DIR
-    MEMORY_DIR = DATA_DIR / "memory"
-    FALLBACK_DIR = Path("/tmp/ai_fallback")
-    RECOVERY_LOG = DATA_DIR / "state" / "recovery.jsonl"
+    BASE_DIR = "/home/pi/BCNOFNe_v2"
+    LOG_DIR = "/home/pi/BCNOFNe_v2/logs"
+    MEMORY_DIR = "/home/pi/BCNOFNe_v2/memory"
+    FALLBACK_DIR = "/tmp/ai_fallback"
+    RECOVERY_LOG = "/home/pi/BCNOFNe_v2/state/recovery.jsonl"
     
     def __init__(self):
         os.makedirs(os.path.dirname(self.RECOVERY_LOG), exist_ok=True)
@@ -43,10 +42,6 @@ class FailSafe:
     
     def _check_ai_service(self) -> List[Dict]:
         """AIプロセス停止時の自動再起動"""
-        # Docker内ではシステムサービスの直接監視・再起動はスキップ (Restart Policyに任せる)
-        if os.path.exists("/.dockerenv") or os.getenv("BCNOFNe_DOCKER"):
-            return []
-
         actions = []
         try:
             r = subprocess.run(
@@ -61,9 +56,6 @@ class FailSafe:
     
     def _restart_ai_service(self) -> Dict:
         """AIサービスを再起動"""
-        # Docker環境ならここに来ないはずだがガード
-        if os.path.exists("/.dockerenv") or os.getenv("BCNOFNe_DOCKER"):
-            return {"action": "ai_restart", "success": False, "error": "Dockerではsystemctl不可"}
         try:
             subprocess.run(
                 ["systemctl", "restart", "autonomous-ai.service"],

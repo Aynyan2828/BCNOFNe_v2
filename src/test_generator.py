@@ -11,7 +11,6 @@ import logging
 from typing import List, Dict, Optional
 from pathlib import Path
 from openai import OpenAI
-from config.paths import BASE_DIR, TEST_DIR
 
 
 class TestGenerator:
@@ -21,7 +20,7 @@ class TestGenerator:
         self,
         api_key: str,
         model: str = "gpt-4.1-mini",
-        test_dir: Optional[str] = None
+        test_dir: str = "/home/pi/BCNOFNe_v2/tests"
     ):
         """
         初期化
@@ -34,7 +33,7 @@ class TestGenerator:
         self.logger = logging.getLogger(__name__)
         self.client = OpenAI(api_key=api_key)
         self.model = model
-        self.test_dir = Path(test_dir or TEST_DIR)
+        self.test_dir = Path(test_dir)
         
         # テストディレクトリ作成
         self.test_dir.mkdir(parents=True, exist_ok=True)
@@ -311,7 +310,7 @@ def main():
     generator = TestGenerator(api_key=api_key)
     
     # テスト対象ファイル
-    test_file = BASE_DIR / "src" / "memory.py"
+    test_file = Path("/home/pi/BCNOFNe_v2/src/memory.py")
     
     if test_file.exists():
         # テスト生成

@@ -1,3 +1,4 @@
+
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
@@ -12,7 +13,6 @@ import time
 import logging
 from abc import ABC, abstractmethod
 from typing import Optional
-from config.paths import CACHE_DIR
 
 logger = logging.getLogger(__name__)
 
@@ -217,7 +217,7 @@ class HybridTTS(TTSEngine):
         self.speaker_id = self.local_tts.speaker_id  # fallback proxy
         
         # キャッシュディレクトリの準備
-        self.cache_dir = str(CACHE_DIR / "voice" / "nurse_robo")
+        self.cache_dir = "/var/cache/ship_voice/nurse_robo"
         try:
             os.makedirs(self.cache_dir, exist_ok=True)
         except PermissionError:
@@ -334,7 +334,7 @@ def create_tts_engine(config: dict) -> TTSEngine:
         cfg_v = config.get("voicevox", {})
         try:
             local_tts = VoicevoxTTS(
-                core_dir=cfg_v.get("core_dir", "/app/voicevox/voicevox_core"),
+                core_dir=cfg_v.get("core_dir", "/home/pi/voicevox/voicevox_core"),
                 speaker_id=cfg_v.get("speaker_id", 47),
                 speed=cfg_v.get("speed", 1.0),
             )
@@ -346,8 +346,8 @@ def create_tts_engine(config: dict) -> TTSEngine:
         cfg_p = config.get("piper", {})
         try:
             local_tts = PiperTTS(
-                binary=cfg_p.get("binary", "/app/piper/piper"),
-                model=cfg_p.get("model", "/app/piper/ja_JP-takumi-medium.onnx"),
+                binary=cfg_p.get("binary", "/home/pi/piper/piper"),
+                model=cfg_p.get("model", "/home/pi/piper/ja_JP-takumi-medium.onnx"),
                 config=cfg_p.get("config", ""),
                 speed=cfg_p.get("speed", 1.0),
                 speaker_id=cfg_p.get("speaker_id", 0),

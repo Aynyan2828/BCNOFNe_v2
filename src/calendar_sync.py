@@ -12,7 +12,6 @@ import re
 from datetime import datetime, timedelta
 from typing import Optional, List, Dict, Any
 from pathlib import Path
-from config.paths import STATE_DIR
 
 try:
     import requests
@@ -42,7 +41,7 @@ class CalendarSync:
     """iCloudカレンダー同期"""
     
     WORK_KEYWORDS = ["仕事", "勤務", "work", "出勤", "シフト", "shift", "業務", "会議"]
-    CACHE_FILE = str(STATE_DIR / "calendar_cache.json")
+    CACHE_FILE = "/home/pi/BCNOFNe_v2/state/calendar_cache.json"
     SYNC_INTERVAL = 900  # 15分
     
     def __init__(

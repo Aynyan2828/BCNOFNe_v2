@@ -10,7 +10,6 @@ import subprocess
 import psutil
 import logging
 from typing import Optional
-from config.paths import NAS_DIR
 
 logger = logging.getLogger(__name__)
 
@@ -70,8 +69,8 @@ def get_system_status_text() -> str:
         pass
     
     try:
-        if os.path.ismount(str(NAS_DIR)) or os.path.exists(str(NAS_DIR / "archive")):
-            hdd = psutil.disk_usage(str(NAS_DIR))
+        if os.path.ismount("/mnt/hdd") or os.path.exists("/mnt/hdd/archive"):
+            hdd = psutil.disk_usage("/mnt/hdd")
             parts.append(f"HDDは{hdd.percent:.0f}%")
         else:
             parts.append("HDDはマウントされとらん")

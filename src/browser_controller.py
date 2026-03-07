@@ -11,7 +11,6 @@ from datetime import datetime
 from pathlib import Path
 from typing import Optional, Dict, List
 from playwright.sync_api import sync_playwright, Browser, Page, BrowserContext
-from config.paths import BROWSER_DATA_DIR, SCREENSHOTS_DIR
 
 
 class BrowserController:
@@ -20,8 +19,8 @@ class BrowserController:
     def __init__(
         self,
         headless: bool = True,
-        user_data_dir: str = BROWSER_DATA_DIR,
-        screenshots_dir: str = SCREENSHOTS_DIR
+        user_data_dir: str = "/home/pi/BCNOFNe_v2/browser_data",
+        screenshots_dir: str = "/home/pi/BCNOFNe_v2/screenshots"
     ):
         """
         初期化
@@ -357,7 +356,7 @@ class BrowserController:
 
 # テスト用
 if __name__ == "__main__":
-    browser = BrowserController(headless=False, user_data_dir=BROWSER_DATA_DIR / "test")
+    browser = BrowserController(headless=False)
     
     print("ブラウザを起動...")
     browser.start()
