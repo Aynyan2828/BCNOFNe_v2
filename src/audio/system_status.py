@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 システム状態読み上げモジュール
-F15押下時にCPU温度、メモリ、ディスク使用率等を音声で報告
+Docker環境対応版: /host_root /host_hdd を参照
 """
 
 import os
@@ -13,81 +13,58 @@ from typing import Optional
 
 logger = logging.getLogger(__name__)
 
-
 def get_system_status_text() -> str:
-    """
-    システム状態をaynyan口調のテキストで生成
-    
-    Returns:
-        読み上げ用テキスト
-    """
+    """システム状態をaynyan口調のテキストで生成"""
     parts = []
     
-    # CPU温度
+    # 1. CPU温度 (ホストの /sys がマウントされているか privilegedモード前提)
     try:
-        with open("/sys/class/thermal/thermal_zone0/temp", "r") as f:
-            temp = float(f.read().strip()) / 1000.0
-        if temp >= 75:
-            parts.append(f"やばい！CPU温度が{temp:.0f}度もあるっちゃけど！冷やした方がよかよ")
-        elif temp >= 65:
-            parts.append(f"CPU温度は{temp:.0f}度。ちょい温めやけど、まだ大丈夫")
+        if os.path.exists("/sys/class/thermal/thermal_zone0/temp"):
+            with open("/sys/class/thermal/thermal_zone0/temp", "r") as f:
+                temp = float(f.read().strip()) / 1000.0
+            if temp >= 70:
+                parts.append(f"CPU温度は{temp:.0f}度。ちょい熱めやけん気をつけて")
+            else:
+                parts.append(f"CPU温度は{temp:.0f}度。調子よかよ")
         else:
-            parts.append(f"CPU温度は{temp:.0f}度。ぜんぜん余裕やけん安心して")
-    except Exception:
-        parts.append("CPU温度は取得できんかった…ごめん")
-    
-    # CPU使用率
-    try:
-        cpu_pct = psutil.cpu_percent(interval=0.5)
-        if cpu_pct >= 80:
-            parts.append(f"CPU使用率{cpu_pct:.0f}%！ちょっと忙しすぎるかも")
-        elif cpu_pct >= 50:
-            parts.append(f"CPU使用率は{cpu_pct:.0f}%。頑張っとるよ")
-        else:
-            parts.append(f"CPU使用率は{cpu_pct:.0f}%で余裕あり")
+            parts.append("CPU温度は取得できんかった")
     except Exception:
         pass
     
-    # メモリ
+    # 2. メモリ
     try:
         mem = psutil.virtual_memory()
-        if mem.percent >= 85:
-            parts.append(f"メモリは{mem.percent:.0f}%でちょっとキツか")
-        else:
-            parts.append(f"メモリは{mem.percent:.0f}%で問題なし")
+        parts.append(f"メモリは{mem.percent:.0f}%使っとるよ")
     except Exception:
         pass
     
-    # ディスク（SSD / HDD）
+    # 3. ストレージ (SSD / HDD)
+    # ホストのルート (/) は /host_root にマウントされている前提
     try:
-        ssd = psutil.disk_usage("/")
-        if ssd.percent >= 85:
-            parts.append(f"SSDが{ssd.percent:.0f}%！整理した方がよかよ")
+        ssd_path = "/host_root" if os.path.exists("/host_root") else "/"
+        ssd = psutil.disk_usage(ssd_path)
+        parts.append(f"SSDは{ssd.percent:.0f}%")
+        
+        hdd_path = "/host_hdd" if os.path.exists("/host_hdd") else "/mnt/hdd"
+        # HDDがマウントされているかチェック。空でないか判定。
+        if os.path.exists(hdd_path) and len(os.listdir(hdd_path)) > 0:
+            hdd = psutil.disk_usage(hdd_path)
+            parts.append(f"HDDもバッチリ、{hdd.percent:.0f}%使っとる")
         else:
-            parts.append(f"SSDは{ssd.percent:.0f}%でまだ余裕")
-    except Exception:
-        pass
+            parts.append("HDDは認識されとらんみたい")
+    except Exception as e:
+        logger.error(f"Storage info diag failed: {e}")
+        parts.append("ストレージの状態がわからんかった、ごめん")
     
+    # 4. ネットワーク (HTTPリクエストで判定)
     try:
-        if os.path.ismount("/mnt/hdd") or os.path.exists("/mnt/hdd/archive"):
-            hdd = psutil.disk_usage("/mnt/hdd")
-            parts.append(f"HDDは{hdd.percent:.0f}%")
+        import requests
+        res = requests.get("https://google.com", timeout=3)
+        if res.status_code == 200:
+            parts.append("ネットもつながっとるよ。安心し")
         else:
-            parts.append("HDDはマウントされとらん")
+            parts.append("ネットの反応がちょっと遅かかも")
     except Exception:
-        pass
-    
-    # ネットワーク
-    try:
-        r = subprocess.run(
-            ["ping", "-c", "1", "-W", "2", "8.8.8.8"],
-            capture_output=True, timeout=5
-        )
-        if r.returncode == 0:
-            parts.append("ネットはつながっとるよ")
-        else:
-            parts.append("ネットが不安定みたい…")
-    except Exception:
-        parts.append("ネット確認できんかった")
+        parts.append("ネットが繋がっとらんごたぁ。確認して")
     
     return "。".join(parts) + "。以上、報告終わり！"
