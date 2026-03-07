@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   core:
     build:
@@ -13,6 +11,9 @@ services:
       - ../.env
     volumes:
       - bcnofne-data:/data
+    devices:
+      - /dev/i2c-1:/dev/i2c-1
+      - /dev/gpiod:/dev/gpiod
     networks:
       - bcnofne-net
     depends_on:
@@ -35,6 +36,7 @@ services:
     devices:
       - /dev/snd:/dev/snd
       - /dev/input:/dev/input
+      - /dev/i2c-1:/dev/i2c-1
     networks:
       - bcnofne-net
     command: ["python", "src/audio/audio_manager.py"]

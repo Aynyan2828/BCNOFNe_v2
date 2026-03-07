@@ -739,7 +739,7 @@ def main():
         level=logging.INFO,
         format='[%(asctime)s] [%(levelname)s] %(name)s: %(message)s',
         handlers=[
-            logging.FileHandler("/home/pi/BCNOFNe_v2/logs/audio.log"),
+            logging.FileHandler("/data/system_logs/audio.log"),
             logging.StreamHandler(),
         ]
     )
