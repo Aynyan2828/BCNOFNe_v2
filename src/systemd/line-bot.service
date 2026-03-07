@@ -1,0 +1,19 @@
+[Unit]
+Description=LINE Bot Webhook Server
+After=network.target ngrok.service
+Wants=ngrok.service
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi/autonomous_ai_BCNOFNe_system
+Environment="PATH=/home/pi/autonomous_ai_BCNOFNe_system/venv/bin:/usr/local/bin:/usr/bin:/bin"
+ExecStartPre=/bin/sleep 5
+ExecStart=/home/pi/autonomous_ai_BCNOFNe_system/venv/bin/gunicorn -w 4 -b 0.0.0.0:5000 src.line_bot:app
+Restart=always
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,26 @@
+# secrets
+.env
+.env.*
+*.key
+*.pem
+
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+src/audio/cache/
+src/audio/audio/
+*.bak
+*.bak.*
+*.log
+__pycache__/
+*.pyc
+
+
+# logs / runtime
+logs/
+*.log
+memory/
+tmp/
+.cache/

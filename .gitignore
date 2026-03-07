@@ -1,0 +1,54 @@
+# secrets
+.env
+.env.*
+*.key
+*.pem
+*.secret
+secrets/
+config/secrets.*
+
+# python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.venv/
+venv/
+env/
+
+# logs
+*.log
+logs/
+*.pid
+
+# docker / local runtime
+tmp/
+.cache/
+*.sqlite3
+*.db
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# node
+node_modules/
+
+# build artifacts
+dist/
+build/
+
+# user data / big storage
+mnt/
+data/
+storage/
+archive/
+backups/
+
+# BCNOFNe local data
+diary/
+voice_cache/
+screenshots/
+recordings/

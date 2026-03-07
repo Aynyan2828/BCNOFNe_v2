@@ -1,0 +1,142 @@
+# BCNOFNe v2.1.0 Docker Compose Configuration
+# ネットワーク分離、永続化、ハードウェア連携
+
+services:
+  # AI Core Service
+  core:
+    network_mode: host
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: bcnofne-core
+    restart: unless-stopped
+    # I2C/GPIO/Audio/Inputデバイスへのフルアクセスにはprivilegedが必要
+    # Raspberry Pi上でOLED・マクロパッド・USB DACを直接制御するため
+    privileged: true
+    user: root
+    tmpfs:
+      - /tmp
+      - /home/pi/.cache
+    devices:
+      - "/dev/snd:/dev/snd"
+      - "/dev/i2c-1:/dev/i2c-1"
+      - "/dev/input:/dev/input"
+      - "/dev/gpiomem:/dev/gpiomem"
+    env_file: ../.env
+    group_add:
+      - "audio"
+      - "video"
+      - "dialout"
+      - "input"
+    depends_on:
+      voicevox:
+        condition: service_started
+    volumes:
+      - /mnt/hdd/system_logs/BCNOFNe:/data/system_logs
+      - /mnt/hdd/diary:/data/diary
+      - /mnt/hdd/エンジンデータ:/data/engine_data
+      - /mnt/hdd/archive:/data/archive
+      - /mnt/ssd/cache:/data/cache
+      - shared_commands:/data/commands
+      - shared_state:/data/state
+      - shared_memory:/data/memory
+    command: [ "python", "src/main.py" ]
+    healthcheck:
+      test: [ "CMD", "python", "-c", "import os; os.kill(1, 0)" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # LINE Bot Service (Gunicorn)
+  line:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: bcnofne-line
+    restart: unless-stopped
+    read_only: false
+    tmpfs:
+      - /tmp
+      - /run
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    ports:
+      - "${LINE_BOT_PORT:-5000}:5000"
+    env_file: ../.env
+    volumes:
+      - /mnt/hdd/system_logs/BCNOFNe:/data/system_logs
+      - /mnt/ssd/cache:/data/cache
+      - shared_commands:/data/commands
+      - shared_state:/data/state
+    command: [ "gunicorn", "--bind", "0.0.0.0:5000", "--workers", "4", "--pid", "/tmp/gunicorn.pid", "--worker-tmp-dir", "/tmp", "src.line_bot:app" ]
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:5000/" ]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+
+  # Voicevox Engine (ナースロボ＿タイプT用)
+  voicevox:
+    image: voicevox/voicevox_engine:cpu-latest
+    container_name: bcnofne-voicevox
+    restart: unless-stopped
+    ports:
+      - "50021:50021"
+
+  # Web GUI (Streamlit)
+  gui:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: bcnofne-gui
+    restart: unless-stopped
+    read_only: false
+    tmpfs:
+      - /tmp
+      - /run
+    ports:
+      - "${GUI_PORT:-8501}:8501"
+    env_file: ../.env
+    volumes:
+      - /mnt/hdd/system_logs/BCNOFNe:/data/system_logs
+      - /data/gui_data:/data/gui_data
+      - shared_commands:/data/commands
+      - shared_state:/data/state
+      - shared_memory:/data/memory
+    command: [ "streamlit", "run", "src/gui_app.py", "--server.port", "8501", "--server.address", "0.0.0.0" ]
+
+  # Watchdog Service
+  watchdog:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: bcnofne-watchdog
+    restart: always
+    read_only: false
+    tmpfs:
+      - /tmp
+      - /run
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    env_file: ../.env
+    user: root # docker.sock にアクセスするためにroot権限が必要
+    volumes:
+      - /mnt/hdd/system_logs/BCNOFNe:/data/system_logs
+      - shared_state:/data/state
+      - shared_memory:/data/memory
+      - /var/run/docker.sock:/var/run/docker.sock
+    command: >
+      bash -c "apt-get update && apt-get install -y docker.io && python src/failsafe.py --watchdog --interval 60"
+
+networks:
+  default:
+    name: bcnofne-network
+
+volumes:
+  shared_commands:
+  shared_state:
+  shared_memory:
