@@ -18,10 +18,11 @@ Raspberry Pi 4B上で24時間365日稼働し、自律的に思考・行動し、
 - 長期メモリ保存により、再起動後も記憶を保持します
 - 自己修正機能により、エラーから学習して改善します
 
-### 🔄 自動再起動
+### 🔄 自動再起動 & アップデート
 - systemdによる完全自動化
 - シャットダウン後30秒で自動起動
 - クラッシュしても自動復旧
+- **自動アップデートスクリプト搭載**: ワンコマンドで最新バージョンへの更新とサービス再起動（NEW!）
 
 ### 🌐 外部連携
 - **Discord**: システム状況、メンテナンス情報をリアルタイム通知
@@ -159,6 +160,31 @@ sudo systemctl start autonomous-ai.service
 # 5. 動作確認
 sudo systemctl status autonomous-ai.service
 journalctl -u autonomous-ai.service -f
+
+---
+
+## 🔄 システムの更新（自動アップデート）
+
+新機能の追加やバグ修正が含まれる最新バージョンへの更新は、同梱のアップデートスクリプトで簡単に行えます。
+
+### 手動アップデート
+```bash
+cd /home/pi/BCNOFNe_v2
+chmod +x update_BCNOFNe.sh
+sudo ./update_BCNOFNe.sh
+```
+このスクリプトを実行すると、最新のタグを取得し、依存関係（requirements.txt）の更新と関連サービスの再起動を自動的に行います。
+
+### 自動アップデートの設定（cron）
+毎日深夜4時に自動でアップデートをチェックさせるには、crontabに登録します。
+
+```bash
+crontab -e
+```
+以下の行を末尾に追記してください：
+```cron
+0 4 * * * /home/pi/BCNOFNe_v2/update_BCNOFNe.sh >> /home/pi/BCNOFNe_v2/update.log 2>&1
+```
 ```
 
 ---
