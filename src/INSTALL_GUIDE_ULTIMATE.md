@@ -1,82 +1,82 @@
-# BCNOFNeシスチE�� 完�Eインスト�EルガイチE- 究極牁E
+# BCNOFNeシステム 完全インストールガイド - 究極版
 
 ---
 
-## 🚀 ようこそ、未来の船長へ�E�E
+## 🚀 ようこそ、未来の船長へ！
 
-こ�Eガイド�E、あなただけ�EAI搭載船 **BCNOFNe�E��Eクノフネ！E* を、大海原へと進水させるため�E、E*世界で一番詳しい航海図**です、E
+このガイドは、あなただけのAI搭載船 **BCNOFNe（ボクノフネ）** を、大海原へと進水させるための、**世界で一番詳しい航海図**です。
 
-**新品�ERaspberry Piから始める方**も、E*すでにお使ぁE�ERaspberry Piに追加インスト�Eルする方**も、どちらもこ�EガイチEつで完結します、E
+**新品のRaspberry Piから始める方**も、**すでにお使いのRaspberry Piに追加インストールする方**も、どちらもこのガイド1つで完結します。
 
-パソコンが苦手な方でも、この手頁E��通りにコマンドをコピ�E�E�E�EーストしてぁE��だけで、誰でも簡単に、究極のパ�EソナルAIサーバ�Eを構築できます、E
+パソコンが苦手な方でも、この手順書通りにコマンドをコピー＆ペーストしていくだけで、誰でも簡単に、究極のパーソナルAIサーバーを構築できます。
 
-### こ�Eガイド�E構�E�E��E4部�E�E
+### このガイドの構成（全4部）
 
-1.  **第1部: 母船の建造** - Raspberry Piの準備とセチE��アチE�E
-2.  **第2部: 航海の準備** - SSH接続とIPアドレスの確誁E
-3.  **第3部: BCNOFNeの進水** - AIシスチE��のインスト�Eルと起勁E
-4.  **補謁E 既存OSへの追加インスト�Eル** - すでにお使ぁE�E方向け
+1.  **第1部: 母船の建造** - Raspberry Piの準備とセットアップ
+2.  **第2部: 航海の準備** - SSH接続とIPアドレスの確認
+3.  **第3部: BCNOFNeの進水** - AIシステムのインストールと起動
+4.  **補講: 既存OSへの追加インストール** - すでにお使いの方向け
 
-さあ、一緒に未来への航海を始めましょぁE��E
+さあ、一緒に未来への航海を始めましょう！
 
 ---
 
 ## 第1部: 母船の建造 - Raspberry Piの準備
 
-まず�E、BCNOFNeシスチE��の忁E��部となるRaspberry Piを準備します、E
+まずは、BCNOFNeシステムの心臓部となるRaspberry Piを準備します。
 
-> **💡 すでにお使ぁE�ERaspberry Piがある方へ**
-> こ�E「第1部」と「第2部」�EスキチE�Eして、E*[補謁E 既存OSへの追加インスト�Eル](#補謁E既存osへの追加インスト�Eル)** に進んでください、E
+> **💡 すでにお使いのRaspberry Piがある方へ**
+> この「第1部」と「第2部」はスキップして、**[補講: 既存OSへの追加インストール](#補講-既存osへの追加インストール)** に進んでください。
 
-> 詳しい手頁E�E、E*[📄 Raspberry Pi 完�EセチE��アチE�Eガイド](./RASPBERRY_PI_SETUP_GUIDE.md)** を参照してください、E
+> 詳しい手順は、**[📄 Raspberry Pi 完全セットアップガイド](./RASPBERRY_PI_SETUP_GUIDE.md)** を参照してください。
 
-### 要紁E��チE��チE
+### 要約ステップ
 
-1.  **忁E��なも�Eを揃える**
+1.  **必要なものを揃える**
     - Raspberry Pi 4B (4GB以上推奨)
-    - microSDカーチE(32GB以丁E
+    - microSDカード (32GB以上)
     - 電源アダプター (5V/3.0A)
     - PC
 
 2.  **Raspberry Pi ImagerでOSを書き込む**
     - **OS**: `Raspberry Pi OS (Legacy, 64-bit) Lite`
-    - **詳細設定で以下を有効匁E*: (趁E��要E��E
-        - ✁E**SSHを有効匁E*
-        - ✁E**ユーザー名とパスワードを設宁E* (侁E `pi` / `raspberry`)
-        - ✁E**Wi-Fiを設宁E* (自宁E�EWi-Fi惁E��を�E劁E
+    - **詳細設定で以下を有効化**: (超重要！)
+        - ✅ **SSHを有効化**
+        - ✅ **ユーザー名とパスワードを設定** (例: `pi` / `raspberry`)
+        - ✅ **Wi-Fiを設定** (自宅のWi-Fi情報を入力)
 
-3.  **Raspberry Piを起動すめE*
-    - microSDカードを挿入し、E��源を接続します、E
-    - 初回起動�E5刁E��ど征E��ます、E
+3.  **Raspberry Piを起動する**
+    - microSDカードを挿入し、電源を接続します。
+    - 初回起動は5分ほど待ちます。
 
 ---
 
 ## 第2部: 航海の準備 - SSH接続とIPアドレス
 
-次に、あなた�EPCからRaspberry Piに乗り込み�E�ESH接続）、操縦桿を握ります、E
+次に、あなたのPCからRaspberry Piに乗り込み（SSH接続）、操縦桿を握ります。
 
-> 詳しい手頁E�E、E*[📄 SSH接続とIPアドレスの謎](./SSH_IP_GUIDE.md)** を参照してください、E
+> 詳しい手順は、**[📄 SSH接続とIPアドレスの謎](./SSH_IP_GUIDE.md)** を参照してください。
 
-### 要紁E��チE��チE
+### 要約ステップ
 
 1.  **Raspberry PiのIPアドレスを見つける**
-    - **IPアドレス**とは、ネチE��ワーク上�E「住所」です、E
-    - 自宁E�E**ルーターの管琁E��面**にログインして、`raspberrypi` とぁE��名前のチE��イスを探し、IPアドレス�E�侁E `192.168.1.15`�E�をメモします、E
+    - **IPアドレス**とは、ネットワーク上の「住所」です。
+    - 自宅の**ルーターの管理画面**にログインして、`raspberrypi` という名前のデバイスを探し、IPアドレス（例: `192.168.1.15`）をメモします。
 
-2.  **PCからSSHで接続すめE*
-    - **Windows**: コマンド�Eロンプトを起勁E
-    - **Mac**: ターミナルを起勁E
-    - 以下�Eコマンドを実行します、E
+2.  **PCからSSHで接続する**
+    - **Windows**: コマンドプロンプトを起動
+    - **Mac**: ターミナルを起動
+    - 以下のコマンドを実行します。
 
       ```bash
       ssh pi@192.168.1.15
       ```
-      - `pi` は設定したユーザー名、`192.168.1.15` は調べたIPアドレスに置き換えてください、E
+      - `pi` は設定したユーザー名、`192.168.1.15` は調べたIPアドレスに置き換えてください。
 
-    - パスワードを聞かれたら、設定したパスワードを入力します。（画面には表示されません�E�E
+    - パスワードを聞かれたら、設定したパスワードを入力します。（画面には表示されません）
 
-3.  **シスチE��を最新化すめE*
-    - 接続できたら、以下�Eコマンドを実行してシスチE��を最新の状態にします、E
+3.  **システムを最新化する**
+    - 接続できたら、以下のコマンドを実行してシステムを最新の状態にします。
 
       ```bash
       sudo apt update && sudo apt full-upgrade -y
@@ -84,118 +84,118 @@
 
 ---
 
-## 第3部: BCNOFNeの進水 - AIシスチE��のインスト�Eル
+## 第3部: BCNOFNeの進水 - AIシステムのインストール
 
-ぁE��ぁE��、BCNOFNeシスチE��本体をインスト�Eルします。ここから�E、すべてのコマンドをSSH接続したターミナルで実行します、E
+いよいよ、BCNOFNeシステム本体をインストールします。ここからは、すべてのコマンドをSSH接続したターミナルで実行します。
 
-### スチE��チE: GitHubからのダウンローチE
+### ステップ1: GitHubからのダウンロード
 
-1.  まず、`git` とぁE��チE�Eルをインスト�Eルします、E
+1.  まず、`git` というツールをインストールします。
 
     ```bash
     sudo apt install git -y
     ```
 
-2.  GitHubからBCNOFNeシスチE��の全ファイルをダウンロード（クローン�E�します、E
+2.  GitHubからBCNOFNeシステムの全ファイルをダウンロード（クローン）します。
 
     ```bash
     git clone https://github.com/Aynyan2828/BCNOFNe_v2.git
     ```
 
-3.  ダウンロードした�Eロジェクトディレクトリに移動します、E
+3.  ダウンロードしたプロジェクトディレクトリに移動します。
 
     ```bash
     cd BCNOFNe_v2
     ```
 
-### スチE��チE: 忁E��なソフトウェアのインスト�Eル
+### ステップ2: 必要なソフトウェアのインストール
 
-BCNOFNeシスチE��が動作するために忁E��な「部品」（ライブラリ�E�をインスト�Eルします、E
+BCNOFNeシステムが動作するために必要な「部品」（ライブラリ）をインストールします。
 
-1.  Pythonのパッケージ管琁E��ール `pip` をインスト�Eルします、E
+1.  Pythonのパッケージ管理ツール `pip` をインストールします。
 
     ```bash
     sudo apt install python3-pip -y
     ```
 
-2.  基本パッケージをインスト�Eルします、E
+2.  基本パッケージをインストールします。
 
     ```bash
     pip3 install -r requirements.txt
     ```
 
-3.  高度な機�E用のパッケージをインスト�Eルします、E
+3.  高度な機能用のパッケージをインストールします。
 
     ```bash
     pip3 install -r requirements_advanced.txt
     ```
 
-4.  ハ�Eドウェア�E�ELED・ファン�E�用のパッケージをインスト�Eルします、E
+4.  ハードウェア（OLED・ファン）用のパッケージをインストールします。
 
     ```bash
     pip3 install -r hardware/requirements.txt
     ```
 
-### スチE��チE: 環墁E��数の設宁E
+### ステップ3: 環境変数の設定
 
-APIキーなど、外部サービスと連携するための「秘寁E�E鍵」を設定します、E
+APIキーなど、外部サービスと連携するための「秘密の鍵」を設定します。
 
-1.  環墁E��数ファイルのチE��プレートをコピ�Eします、E
+1.  環境変数ファイルのテンプレートをコピーします。
 
     ```bash
     cp .env.template .env
     ```
 
-2.  `nano` とぁE��チE��ストエチE��タでファイルを開きます、E
+2.  `nano` というテキストエディタでファイルを開きます。
 
     ```bash
     nano .env
     ```
 
-3.  ファイルの冁E��が表示されます。矢印キーでカーソルを移動し、`=` の右側をあなた�E惁E��に書き換えてください、E
+3.  ファイルの内容が表示されます。矢印キーでカーソルを移動し、`=` の右側をあなたの情報に書き換えてください。
 
     ```ini
-    # OpenAI APIキー (忁E��E
+    # OpenAI APIキー (必須)
     OPENAI_API_KEY="sk-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
 
-    # LINE Bot (任愁E
+    # LINE Bot (任意)
     LINE_CHANNEL_SECRET="xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
     LINE_CHANNEL_ACCESS_TOKEN="xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
 
-    # Discord Webhook URL (任愁E
+    # Discord Webhook URL (任意)
     DISCORD_WEBHOOK_URL="https://discord.com/api/webhooks/xxxxxxxxxxxx/xxxxxxxxxxxxxxxxxx"
 
-    # Tailscale 認証キー (任愁E
+    # Tailscale 認証キー (任意)
     TAILSCALE_AUTH_KEY="tskey-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
     ```
-    - **OPENAI_API_KEY**: [OpenAIのサイチE(https://platform.openai.com/api-keys)で取得したAPIキー、E
-    - そ�E他�E、それぞれ�Eサービスで取得した情報を�E力します、E
+    - **OPENAI_API_KEY**: [OpenAIのサイト](https://platform.openai.com/api-keys)で取得したAPIキー。
+    - その他は、それぞれのサービスで取得した情報を入力します。
 
-4.  書き換えが終わったら、以下�E手頁E��保存して終亁E��ます、E
-    - `Ctrl + X` を押ぁE
-    - `Y` を押ぁE
-    - `Enter` を押ぁE
+4.  書き換えが終わったら、以下の手順で保存して終了します。
+    - `Ctrl + X` を押す
+    - `Y` を押す
+    - `Enter` を押す
 
-### スチE��チE: ハ�Eドウェア設定！ELED・ファン�E�E
+### ステップ4: ハードウェア設定（OLED・ファン）
 
-Mini Tower KitのOLEDとファンを有効化します、E
+Mini Tower KitのOLEDとファンを有効化します。
 
-1.  Raspberry Piの設定ツールを起動します、E
+1.  Raspberry Piの設定ツールを起動します。
 
     ```bash
     sudo raspi-config
     ```
 
-2.  矢印キーで `3 Interface Options` を選択し、Enter、E
-3.  `I5 I2C` を選択し、`<Yes>` を選択して有効化します、E
-4.  再度 `3 Interface Options` を選択し、`P4 SPI` を選択して有効化します、E
-5.  `Finish` を選択して設定を終亁E��ます。�E起動を求められたら `<Yes>` を選択します、E
+2.  矢印キーで `3 Interface Options` を選択し、Enter。
+3.  `I5 I2C` を選択し、`<Yes>` を選択して有効化します。
+4.  再度 `3 Interface Options` を選択し、`P4 SPI` を選択して有効化します。
+5.  `Finish` を選択して設定を終了します。再起動を求められたら `<Yes>` を選択します。
 
-### スチE��チE: 自動起動サービスの設宁E
+### ステップ5: 自動起動サービスの設定
 
-Raspberry Piが起動するたびに、BCNOFNeシスチE��が�E動的に起動するよぁE��設定します、E
+Raspberry Piが起動するたびに、BCNOFNeシステムが自動的に起動するように設定します。
 
-1.  **AIコアシスチE��のサービスを登録**
+1.  **AIコアシステムのサービスを登録**
 
     ```bash
     sudo cp systemd/autonomous-ai.service /etc/systemd/system/
@@ -213,97 +213,97 @@ Raspberry Piが起動するたびに、BCNOFNeシスチE��が�E動的に起動�
     sudo systemctl daemon-reload
     ```
 
-4.  **吁E��ービスを有効化する（�E動起動設定！E*
+4.  **各サービスを有効化する（自動起動設定）**
 
     ```bash
     sudo systemctl enable autonomous-ai.service
     sudo systemctl enable oled-fan-controller.service
     ```
 
-### スチE��チE: Tailscaleのインスト�Eル�E�推奨�E�E
+### ステップ6: Tailscaleのインストール（推奨）
 
-外�E先から安�Eにアクセスするために、Tailscaleをインスト�Eルします、E
+外出先から安全にアクセスするために、Tailscaleをインストールします。
 
 ```bash
 cd scripts
 sudo ./install_tailscale.sh
 ```
-スクリプトの持E��に従い、表示されたURLにアクセスしてログイン認証を完亁E��せてください、E
+スクリプトの指示に従い、表示されたURLにアクセスしてログイン認証を完了させてください。
 
 ---
 
-## 🎉 進水�E�E- シスチE��の起動と確誁E
+## 🎉 進水！ - システムの起動と確認
 
-おめでとぁE��ざいます！すべての準備が整ぁE��した。いよいめECNOFNeシスチE��を進水させます、E
+おめでとうございます！すべての準備が整いました。いよいよBCNOFNeシステムを進水させます。
 
-1.  Raspberry Piを�E起動します、E
+1.  Raspberry Piを再起動します。
 
     ```bash
     sudo reboot
     ```
 
-2.  再起動後、数刁E��E��てから再度SSHで接続します、E
+2.  再起動後、数分待ってから再度SSHで接続します。
 
-3.  **AIコアシスチE��の動作確誁E*
+3.  **AIコアシステムの動作確認**
 
     ```bash
     sudo systemctl status autonomous-ai.service
     ```
-    - `Active: active (running)` と緑色で表示されてぁE��ば成功です、E
-    - ログを確認したい場吁E
+    - `Active: active (running)` と緑色で表示されていれば成功です。
+    - ログを確認したい場合:
       ```bash
       journalctl -u autonomous-ai.service -f
       ```
-      (`Ctrl + C`で終亁E
+      (`Ctrl + C`で終了)
 
-4.  **OLED・ファン制御の動作確誁E*
+4.  **OLED・ファン制御の動作確認**
 
     ```bash
     sudo systemctl status oled-fan-controller.service
     ```
-    - こちらも `active (running)` となってぁE��ば成功です、E
-    - ケースのOLED画面に、CPU温度などが表示されてぁE��はずです、E
+    - こちらも `active (running)` となっていれば成功です。
+    - ケースのOLED画面に、CPU温度などが表示されているはずです。
 
-5.  **Tailscaleの動作確誁E*
+5.  **Tailscaleの動作確認**
 
     ```bash
     tailscale ip -4
     ```
-    - `100.x.x.x` のようなIPアドレスが表示されれ�E成功です、E
+    - `100.x.x.x` のようなIPアドレスが表示されれば成功です。
 
 ---
 
 ---
 
-## 補謁E 既存OSへの追加インスト�Eル
+## 補講: 既存OSへの追加インストール
 
-「すでにRaspberry Piを使ってぁE��、OSもインスト�Eル済みだけど、BCNOFNeシスチE��を追加したぁE��、E
+「すでにRaspberry Piを使っていて、OSもインストール済みだけど、BCNOFNeシステムを追加したい！」
 
-そんなあなた�E、ここからスタートです、E
+そんなあなたは、ここからスタートです。
 
-> 詳しい手頁E�E、E*[📄 既存�ERaspberry Pi OSへのSSH有効化！E��加インスト�Eルガイド](./EXISTING_OS_GUIDE.md)** を参照してください、E
+> 詳しい手順は、**[📄 既存のRaspberry Pi OSへのSSH有効化＆追加インストールガイド](./EXISTING_OS_GUIDE.md)** を参照してください。
 
-### 要紁E��チE��チE
+### 要約ステップ
 
-1.  **SSHを有効化すめE*
-    - もしSSHがまだ有効でなぁE��合、上記ガイドに従って有効化してください、E
-    - **方法A**: モニターとキーボ�Eドで `sudo raspi-config` を実行する、E
-    - **方法B**: PCでmicroSDカードに `ssh` とぁE��空ファイルを作�Eする、E
+1.  **SSHを有効化する**
+    - もしSSHがまだ有効でない場合、上記ガイドに従って有効化してください。
+    - **方法A**: モニターとキーボードで `sudo raspi-config` を実行する。
+    - **方法B**: PCでmicroSDカードに `ssh` という空ファイルを作成する。
 
-2.  **SSHで接続し、シスチE��を更新する**
-    - PCからSSHでRaspberry Piに接続します、E
-    - `sudo apt update && sudo apt full-upgrade -y` を実行して、シスチE��を最新の状態にします、E
+2.  **SSHで接続し、システムを更新する**
+    - PCからSSHでRaspberry Piに接続します。
+    - `sudo apt update && sudo apt full-upgrade -y` を実行して、システムを最新の状態にします。
 
-3.  **BCNOFNeシスチE��をインスト�Eルする**
-    - こ�Eガイド�E **[第3部: BCNOFNeの進水](#第3部-bcnofneの進水---aiシスチE��のインスト�Eル)** に戻り、スチE��チEから頁E��に実行してください、E
+3.  **BCNOFNeシステムをインストールする**
+    - このガイドの **[第3部: BCNOFNeの進水](#第3部-bcnofneの進水---aiシステムのインストール)** に戻り、ステップ1から順番に実行してください。
 
 
 ## 🧭 これからの航海
 
-あなた�EBCNOFNeシスチE��は、今、E��かに自律航行を開始しました、E
+あなたのBCNOFNeシステムは、今、静かに自律航行を開始しました。
 
-- **日常の運用**: **[📄 USER_MANUAL.md](./USER_MANUAL.md)** を読んで、AIとの対話方法やシスチE��の管琁E��法を学びましょぁE��E
-- **LINEやDiscordで通知**を受け取ったり、指示を�Eしたりできます、E
-- **自己進匁E*: AIは自ら�Eコードを改喁E��、日、E��くなってぁE��ます、E
+- **日常の運用**: **[📄 USER_MANUAL.md](./USER_MANUAL.md)** を読んで、AIとの対話方法やシステムの管理方法を学びましょう。
+- **LINEやDiscordで通知**を受け取ったり、指示を出したりできます。
+- **自己進化**: AIは自らのコードを改善し、日々賢くなっていきます。
 
-**ようこそ、BCNOFNeの船長。あなた�E素晴らしぁE��海が、今ここから始まります！E*
+**ようこそ、BCNOFNeの船長。あなたの素晴らしい航海が、今ここから始まります！**

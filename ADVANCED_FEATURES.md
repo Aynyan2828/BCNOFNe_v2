@@ -1,44 +1,44 @@
-# 高度な機�E - 技術仕様書
+# 高度な機能 - 技術仕様書
 
 ---
 
-## 概要E
+## 概要
 
-こ�Eドキュメントでは、完�E自律型AIシスチE��に追加された高度な機�EにつぁE��説明します、E
+このドキュメントでは、完全自律型AIシステムに追加された高度な機能について説明します。
 
 ---
 
-## 1. ベクトルチE�Eタベ�Eス�E�EhromaDB / FAISS�E�E
+## 1. ベクトルデータベース（ChromaDB / FAISS）
 
-### 1.1 概要E
+### 1.1 概要
 
-AIエージェント�E長期記�Eを強化するため、�EクトルチE�Eタベ�Eスを導�Eしました。テキストを埋め込みベクトルに変換し、意味皁E��類似検索を可能にします、E
+AIエージェントの長期記憶を強化するため、ベクトルデータベースを導入しました。テキストを埋め込みベクトルに変換し、意味的な類似検索を可能にします。
 
-### 1.2 サポ�Eトするデータベ�Eス
+### 1.2 サポートするデータベース
 
-| チE�Eタベ�Eス | 特徴 | 用送E|
+| データベース | 特徴 | 用途 |
 | :--- | :--- | :--- |
-| **ChromaDB** | 永続化、メタチE�Eタフィルタ | 汎用皁E��長期記�E |
-| **FAISS** | 高速検索、大規模チE�Eタ | 大量�Eドキュメント検索 |
+| **ChromaDB** | 永続化、メタデータフィルタ | 汎用的な長期記憶 |
+| **FAISS** | 高速検索、大規模データ | 大量のドキュメント検索 |
 
-### 1.3 主な機�E
+### 1.3 主な機能
 
-#### 埋め込み生�E
+#### 埋め込み生成
 
-OpenAIの`text-embedding-3-small`モチE��を使用して、テキストを1536次允E�Eベクトルに変換します、E
+OpenAIの`text-embedding-3-small`モデルを使用して、テキストを1536次元のベクトルに変換します。
 
 ```python
 from vector_db import VectorDatabase
 
 db = VectorDatabase(db_type="chromadb", api_key="YOUR_API_KEY")
-embedding = db.generate_embedding("Raspberry PiにつぁE��")
+embedding = db.generate_embedding("Raspberry Piについて")
 ```
 
 #### ドキュメント追加
 
 ```python
 db.add(
-    text="Raspberry Piは小型のシングルボ�Eドコンピュータです、E,
+    text="Raspberry Piは小型のシングルボードコンピュータです。",
     metadata={"category": "hardware", "source": "manual"}
 )
 ```
@@ -46,38 +46,38 @@ db.add(
 #### 類似検索
 
 ```python
-results = db.search("コンピュータにつぁE��教えて", n_results=5)
+results = db.search("コンピュータについて教えて", n_results=5)
 for r in results:
     print(f"{r['text']} (距離: {r['distance']:.4f})")
 ```
 
-### 1.4 ファイル構�E
+### 1.4 ファイル構成
 
 ```
 src/
-└── vector_db.py          # ベクトルチE�Eタベ�Eス統合モジュール
+└── vector_db.py          # ベクトルデータベース統合モジュール
 ```
 
-### 1.5 使用侁E
+### 1.5 使用例
 
-#### ChromaDBを使った長期記�E
+#### ChromaDBを使った長期記憶
 
 ```python
 from vector_db import VectorDatabase
 
-# 初期匁E
+# 初期化
 db = VectorDatabase(
     db_type="chromadb",
     db_dir="/home/pi/BCNOFNe_v2/vector_db",
     api_key=os.getenv("OPENAI_API_KEY")
 )
 
-# 過去の経験を保孁E
-db.add("2024年2朁E1日、ファン制御シスチE��を実裁E��ぁE, {"type": "experience"})
-db.add("CPU温度ぁE0°C以上になると警告を送信する", {"type": "knowledge"})
+# 過去の経験を保存
+db.add("2024年2月21日、ファン制御システムを実装した", {"type": "experience"})
+db.add("CPU温度が70°C以上になると警告を送信する", {"type": "knowledge"})
 
-# 関連する記�Eを検索
-results = db.search("ファンの制御方法�E?", n_results=3)
+# 関連する記憶を検索
+results = db.search("ファンの制御方法は?", n_results=3)
 ```
 
 #### FAISSを使った高速検索
@@ -85,7 +85,7 @@ results = db.search("ファンの制御方法�E?", n_results=3)
 ```python
 db = VectorDatabase(db_type="faiss", api_key=os.getenv("OPENAI_API_KEY"))
 
-# 大量�Eドキュメントを追加
+# 大量のドキュメントを追加
 for doc in documents:
     db.add(doc["text"], metadata=doc["metadata"])
 
@@ -95,17 +95,17 @@ results = db.search("Raspberry Pi", n_results=10)
 
 ---
 
-## 2. 自動テスト生成機�E
+## 2. 自動テスト生成機能
 
-### 2.1 概要E
+### 2.1 概要
 
-Pythonコードから�E動的にユニットテストを生�Eする機�Eです、EPT-4を使用して、包括皁E��チE��トコードを作�Eします、E
+Pythonコードから自動的にユニットテストを生成する機能です。GPT-4を使用して、包括的なテストコードを作成します。
 
-### 2.2 主な機�E
+### 2.2 主な機能
 
-#### コード解极E
+#### コード解析
 
-ASTを使用してPythonコードを解析し、E��数とクラスを抽出します、E
+ASTを使用してPythonコードを解析し、関数とクラスを抽出します。
 
 ```python
 from test_generator import TestGenerator
@@ -114,14 +114,14 @@ generator = TestGenerator(api_key="YOUR_API_KEY")
 code_info = generator.analyze_code(Path("src/memory.py"))
 ```
 
-#### チE��ト生戁E
+#### テスト生成
 
 ```python
 test_path = generator.generate_test_for_file(Path("src/memory.py"))
-print(f"チE��トを生�Eしました: {test_path}")
+print(f"テストを生成しました: {test_path}")
 ```
 
-#### チE��レクトリ全体�EチE��ト生戁E
+#### ディレクトリ全体のテスト生成
 
 ```python
 test_paths = generator.generate_tests_for_directory(
@@ -130,73 +130,73 @@ test_paths = generator.generate_tests_for_directory(
 )
 ```
 
-#### チE��ト実衁E
+#### テスト実行
 
 ```python
 result = generator.run_tests()
 if result["success"]:
-    print("すべてのチE��トが成功しました")
+    print("すべてのテストが成功しました")
 else:
-    print(f"チE��トが失敗しました:\n{result['stdout']}")
+    print(f"テストが失敗しました:\n{result['stdout']}")
 ```
 
-### 2.3 生�Eされるテスト�E特徴
+### 2.3 生成されるテストの特徴
 
-- ✁E**正常系と異常系の両方をテスチE*
-- ✁E**エチE��ケースも老E�E**
-- ✁E**モチE��を使った外部依存�E刁E��**
-- ✁E**docstringで吁E��スト�E目皁E��説昁E*
-- ✁E**pytestフレームワークを使用**
+- ✅ **正常系と異常系の両方をテスト**
+- ✅ **エッジケースも考慮**
+- ✅ **モックを使った外部依存の分離**
+- ✅ **docstringで各テストの目的を説明**
+- ✅ **pytestフレームワークを使用**
 
-### 2.4 ファイル構�E
+### 2.4 ファイル構成
 
 ```
 src/
 └── test_generator.py     # 自動テスト生成モジュール
 
 tests/
-├── test_memory.py        # 自動生成されたチE��チE
+├── test_memory.py        # 自動生成されたテスト
 ├── test_executor.py
 └── ...
 ```
 
-### 2.5 使用侁E
+### 2.5 使用例
 
 ```python
 from test_generator import TestGenerator
 from pathlib import Path
 
-# 初期匁E
+# 初期化
 generator = TestGenerator(
     api_key=os.getenv("OPENAI_API_KEY"),
     test_dir="/home/pi/BCNOFNe_v2/tests"
 )
 
-# 単一ファイルのチE��ト生戁E
+# 単一ファイルのテスト生成
 test_path = generator.generate_test_for_file(Path("src/memory.py"))
 
-# チE��ト実衁E
+# テスト実行
 result = generator.run_tests()
 print(result["stdout"])
 ```
 
 ---
 
-## 3. 高度な自己進化機�E
+## 3. 高度な自己進化機能
 
-### 3.1 概要E
+### 3.1 概要
 
-従来の自己進化機�Eを大幁E��強化し、以下�E機�Eを追加しました、E
+従来の自己進化機能を大幅に強化し、以下の機能を追加しました。
 
-- ✁E**褁E��ファイルにまたがる修正**
-- ✁E**Git連携�E��E動コミット、ロールバック�E�E*
-- ✁E**自動テスト実衁E*
-- ✁E**リスク評価**
-- ✁E**修正履歴の記録**
+- ✅ **複数ファイルにまたがる修正**
+- ✅ **Git連携（自動コミット、ロールバック）**
+- ✅ **自動テスト実行**
+- ✅ **リスク評価**
+- ✅ **修正履歴の記録**
 
-### 3.2 主な機�E
+### 3.2 主な機能
 
-#### コード�Eース全体�E解极E
+#### コードベース全体の解析
 
 ```python
 from advanced_self_modifier import AdvancedSelfModifier
@@ -205,68 +205,68 @@ modifier = AdvancedSelfModifier(api_key="YOUR_API_KEY", git_enabled=True)
 codebase_info = modifier.analyze_codebase()
 ```
 
-#### 修正計画の立桁E
+#### 修正計画の立案
 
 ```python
 plan = modifier.plan_modifications(
-    request="すべてのログメチE��ージを日本語に統一してください",
+    request="すべてのログメッセージを日本語に統一してください",
     codebase_info=codebase_info
 )
 
 print(f"修正計画: {plan['summary']}")
 print(f"リスクレベル: {plan['risk_level']}")
-print(f"修正対象ファイル: {len(plan['files_to_modify'])}倁E)
+print(f"修正対象ファイル: {len(plan['files_to_modify'])}個")
 ```
 
-#### 修正の実衁E
+#### 修正の実行
 
 ```python
 success = modifier.execute_modifications(plan)
 if success:
-    print("修正が完亁E��ました")
+    print("修正が完了しました")
 else:
-    print("修正が失敗しました�E��E動ロールバック済み�E�E)
+    print("修正が失敗しました（自動ロールバック済み）")
 ```
 
-#### ワンスチE��プで自己改喁E
+#### ワンステップで自己改善
 
 ```python
-success = modifier.self_improve("パフォーマンスを改喁E��てください")
+success = modifier.self_improve("パフォーマンスを改善してください")
 ```
 
 ### 3.3 Git連携
 
-#### 自動コミッチE
+#### 自動コミット
 
-修正前後に自動的にGitコミットを作�Eします、E
+修正前後に自動的にGitコミットを作成します。
 
 ```
 git log --oneline
-a1b2c3d Self-modification: すべてのログメチE��ージを日本語に統一
+a1b2c3d Self-modification: すべてのログメッセージを日本語に統一
 d4e5f6g Before self-modification
 ```
 
 #### ロールバック
 
-チE��トが失敗した場合、�E動的にバックアチE�Eから復允E��ます、E
+テストが失敗した場合、自動的にバックアップから復元します。
 
 ### 3.4 リスク評価
 
-| リスクレベル | 説昁E| 動佁E|
+| リスクレベル | 説明 | 動作 |
 | :--- | :--- | :--- |
-| **low** | 安�Eな修正 | 自動実衁E|
-| **medium** | 注意が忁E��E| 自動実衁E+ 警呁E|
-| **high** | 危険な修正 | 実行をブロチE�� |
+| **low** | 安全な修正 | 自動実行 |
+| **medium** | 注意が必要 | 自動実行 + 警告 |
+| **high** | 危険な修正 | 実行をブロック |
 
 ### 3.5 修正履歴
 
-すべての修正は`self_modification_history.json`に記録されます、E
+すべての修正は`self_modification_history.json`に記録されます。
 
 ```json
 [
   {
     "timestamp": "2024-02-21T10:30:00",
-    "summary": "すべてのログメチE��ージを日本語に統一",
+    "summary": "すべてのログメッセージを日本語に統一",
     "risk_level": "low",
     "modified_files": ["src/memory.py", "src/executor.py"],
     "backup_path": "/home/pi/BCNOFNe_v2/backups/20240221_103000",
@@ -275,59 +275,59 @@ d4e5f6g Before self-modification
 ]
 ```
 
-### 3.6 ファイル構�E
+### 3.6 ファイル構成
 
 ```
 src/
 └── advanced_self_modifier.py    # 高度な自己進化モジュール
 
 backups/
-├── 20240221_103000/             # バックアチE�E�E�タイムスタンプ！E
-━E  └── src/
-━E      ├── memory.py
-━E      └── executor.py
+├── 20240221_103000/             # バックアップ（タイムスタンプ）
+│   └── src/
+│       ├── memory.py
+│       └── executor.py
 └── ...
 
 .git/                            # Gitリポジトリ
 self_modification_history.json   # 修正履歴
 ```
 
-### 3.7 使用侁E
+### 3.7 使用例
 
 ```python
 from advanced_self_modifier import AdvancedSelfModifier
 
-# 初期匁E
+# 初期化
 modifier = AdvancedSelfModifier(
     api_key=os.getenv("OPENAI_API_KEY"),
     project_dir="/home/pi/BCNOFNe_v2",
     git_enabled=True
 )
 
-# 自己改喁E
+# 自己改善
 success = modifier.self_improve(
     "すべての関数にtype hintsを追加してください"
 )
 
 if success:
-    print("自己改喁E��完亁E��ました")
+    print("自己改善が完了しました")
     print("変更はGitにコミットされました")
 else:
-    print("自己改喁E��失敗しました")
+    print("自己改善が失敗しました")
 ```
 
 ---
 
-## 4. シスチE��統吁E
+## 4. システム統合
 
-### 4.1 AIエージェントとの統吁E
+### 4.1 AIエージェントとの統合
 
-新しい機�EはAIエージェント�EコアシスチE��に統合されてぁE��す、E
+新しい機能はAIエージェントのコアシステムに統合されています。
 
-#### ベクトルチE�Eタベ�Eスの利用
+#### ベクトルデータベースの利用
 
 ```python
-# agent_core.py冁E
+# agent_core.py内
 from vector_db import VectorDatabase
 
 class AutonomousAgent:
@@ -339,30 +339,30 @@ class AutonomousAgent:
         )
     
     def remember(self, text: str, metadata: dict):
-        """長期記�Eに保孁E""
+        """長期記憶に保存"""
         self.vector_db.add(text, metadata)
     
     def recall(self, query: str, n_results: int = 5):
-        """長期記�Eから検索"""
+        """長期記憶から検索"""
         return self.vector_db.search(query, n_results)
 ```
 
-#### 自動テスト生成�E利用
+#### 自動テスト生成の利用
 
 ```python
-# 自己改喁E��に自動的にチE��トを生�E
+# 自己改善後に自動的にテストを生成
 from test_generator import TestGenerator
 
 generator = TestGenerator(api_key=os.getenv("OPENAI_API_KEY"))
 generator.generate_tests_for_directory(Path("src"))
 ```
 
-#### 高度な自己進化�E利用
+#### 高度な自己進化の利用
 
 ```python
 # JSONレスポンスに追加
 {
-  "say": "コードを改喁E��まぁE,
+  "say": "コードを改善します",
   "advanced_self_improve": {
     "enabled": true,
     "request": "すべての関数にdocstringを追加してください"
@@ -370,9 +370,9 @@ generator.generate_tests_for_directory(Path("src"))
 }
 ```
 
-### 4.2 依存関俁E
+### 4.2 依存関係
 
-新しい機�Eを使用するには、以下�Eパッケージが忁E��です、E
+新しい機能を使用するには、以下のパッケージが必要です。
 
 ```bash
 pip3 install -r requirements_advanced.txt
@@ -380,49 +380,49 @@ pip3 install -r requirements_advanced.txt
 
 ---
 
-## 5. パフォーマンスと制陁E
+## 5. パフォーマンスと制限
 
 ### 5.1 パフォーマンス
 
-| 機�E | 処琁E��閁E| メモリ使用釁E|
+| 機能 | 処理時間 | メモリ使用量 |
 | :--- | :--- | :--- |
-| ベクトルチE�Eタベ�Eス�E�追加�E�E| 、E私E| 、E0MB |
-| ベクトルチE�Eタベ�Eス�E�検索�E�E| 、E.5私E| 、E0MB |
-| 自動テスト生戁E| 、E0私Eファイル | 、E00MB |
-| 高度な自己進匁E| 、E0私E修正 | 、E00MB |
+| ベクトルデータベース（追加） | 〜1秒 | 〜50MB |
+| ベクトルデータベース（検索） | 〜0.5秒 | 〜50MB |
+| 自動テスト生成 | 〜30秒/ファイル | 〜100MB |
+| 高度な自己進化 | 〜60秒/修正 | 〜200MB |
 
-### 5.2 制陁E
+### 5.2 制限
 
-- **OpenAI API**: 埋め込み生�Eとコード生成にOpenAI APIを使用するため、APIキーが忁E��です、E
-- **Gitインスト�Eル**: Git連携を使用する場合、Gitがインスト�EルされてぁE��忁E��があります、E
-- **チE��スク容釁E*: ベクトルチE�Eタベ�EスとバックアチE�EにチE��スク容量が忁E��です、E
+- **OpenAI API**: 埋め込み生成とコード生成にOpenAI APIを使用するため、APIキーが必要です。
+- **Gitインストール**: Git連携を使用する場合、Gitがインストールされている必要があります。
+- **ディスク容量**: ベクトルデータベースとバックアップにディスク容量が必要です。
 
 ---
 
-## 6. トラブルシューチE��ング
+## 6. トラブルシューティング
 
-### 6.1 ChromaDBが起動しなぁE
+### 6.1 ChromaDBが起動しない
 
 ```bash
-# chromadbを�Eインスト�Eル
+# chromadbを再インストール
 pip3 install --upgrade chromadb
 ```
 
-### 6.2 FAISSがインスト�EルできなぁE
+### 6.2 FAISSがインストールできない
 
 ```bash
-# ARM64版�EFAISSをインスト�Eル
+# ARM64版のFAISSをインストール
 pip3 install faiss-cpu
 ```
 
-### 6.3 Gitコミットが失敗すめE
+### 6.3 Gitコミットが失敗する
 
 ```bash
-# Gitの初期設宁E
+# Gitの初期設定
 git config --global user.name "Autonomous AI"
 git config --global user.email "ai@localhost"
 ```
 
 ---
 
-**以上で、E��度な機�Eの技術仕様書は終わりです、E*
+**以上で、高度な機能の技術仕様書は終わりです。**

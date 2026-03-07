@@ -1,9 +1,9 @@
-# shipOS 音声サブシスチE�� インスト�EルガイチE
+# shipOS 音声サブシステム インストールガイド
 > Raspberry Pi 4B / オフライン優先で動作する音声会話・通知・独り言
 
 ---
 
-## 1. シスチE��依存パチE��ージ
+## 1. システム依存パッケージ
 
 ```bash
 sudo apt update && sudo apt install -y \
@@ -16,46 +16,46 @@ sudo apt update && sudo apt install -y \
 
 ---
 
-## 2. whisper.cpp�E�オフラインSTT�E�E
+## 2. whisper.cpp（オフラインSTT）
 
 ```bash
 cd /home/pi
 git clone https://github.com/ggerganov/whisper.cpp.git
 cd whisper.cpp
 
-# cmakeビルチE
+# cmakeビルド
 cmake -B build
 cmake --build build -j4
 
-# tinyモチE���E�軽量�EPi4推奨�E�E
+# tinyモデル（軽量・Pi4推奨）
 bash models/download-ggml-model.sh tiny
 
-# 動作テスチE
+# 動作テスト
 ./build/bin/whisper-cli -m models/ggml-tiny.bin -f samples/jfk.wav -l ja --no-timestamps
 ```
 
-> baseモチE��を使ぁE��吁E `bash models/download-ggml-model.sh base`
+> baseモデルを使う場合: `bash models/download-ggml-model.sh base`
 > config.yaml の `stt.whisper_cpp.model` を変更
 
 ---
 
-## 3. OpenAI TTS�E�音声合�E�E�E
+## 3. OpenAI TTS（音声合成）
 
-> Piperには公式�E日本語音声モチE��が存在しなぁE��め、OpenAI TTS APIを使用
+> Piperには公式の日本語音声モデルが存在しないため、OpenAI TTS APIを使用
 
 ```bash
-# openaiパッケージインスト�Eル
+# openaiパッケージインストール
 pip install openai
 
-# .envにAPIキーを設宁E
+# .envにAPIキーを設定
 echo 'OPENAI_API_KEY=sk-xxxxxxxxxxxxxxxx' >> /home/pi/BCNOFNe_v2/.env
 
-# 動作テスチE
+# 動作テスト
 python3 -c "
 import openai, os
 client = openai.OpenAI()
 response = client.audio.speech.create(
-    model='tts-1', voice='nova', input='チE��ト音声です。shipOS起動完亁E,
+    model='tts-1', voice='nova', input='テスト音声です。shipOS起動完了',
     response_format='wav'
 )
 response.stream_to_file('/tmp/test_tts.wav')
@@ -66,7 +66,7 @@ aplay /tmp/test_tts.wav
 
 ---
 
-## 4. Python依孁E
+## 4. Python依存
 
 ```bash
 cd /home/pi/BCNOFNe_v2
@@ -75,25 +75,25 @@ pip install evdev pyyaml psutil openai
 
 ---
 
-## 5. 入力デバイス確誁E
+## 5. 入力デバイス確認
 
 ```bash
-# マクロパッド�EチE��イス番号を確誁E
+# マクロパッドのデバイス番号を確認
 sudo evtest
-# ↁE/dev/input/event12 等を確誁E
+# → /dev/input/event12 等を確認
 
-# キーコード確誁E
+# キーコード確認
 sudo evtest /dev/input/event12
 # F13=183, F14=184, F15=185, F16=186, F17=187
 # VolumeUp=115, VolumeDown=114
 
-# 安定パス確認（推奨�E�E
+# 安定パス確認（推奨）
 ls -la /dev/input/by-id/
 ```
 
 ---
 
-## 6. 権限設宁E
+## 6. 権限設定
 
 ```bash
 # piユーザーをinput/audioグループに追加
@@ -105,19 +105,19 @@ sudo reboot
 
 ---
 
-## 7. オーチE��オ確誁E
+## 7. オーディオ確認
 
 ```bash
-# 出力デバイス確誁E
+# 出力デバイス確認
 aplay -l
 
-# 入力デバイス確誁E
+# 入力デバイス確認
 arecord -l
 
-# スピ�EカーチE��チE
+# スピーカーテスト
 speaker-test -t wav -c 2
 
-# 録音→�E生テスチE
+# 録音→再生テスト
 arecord -D default -f S16_LE -r 16000 -c 1 -d 5 /tmp/test.wav
 aplay /tmp/test.wav
 ```
@@ -126,7 +126,7 @@ aplay /tmp/test.wav
 
 ## 8. 設定カスタマイズ
 
-`src/audio/config.yaml` を環墁E��合わせて編雁E
+`src/audio/config.yaml` を環境に合わせて編集:
 
 ```yaml
 input:
@@ -147,65 +147,65 @@ tts:
 
 ---
 
-## 9. systemd設宁E
+## 9. systemd設定
 
 ```bash
-# サービスファイルコピ�E
+# サービスファイルコピー
 sudo cp /home/pi/BCNOFNe_v2/systemd/shipos-audio.service /etc/systemd/system/
 
-# 有効匁E
+# 有効化
 sudo systemctl daemon-reload
 sudo systemctl enable shipos-audio.service
 sudo systemctl start shipos-audio.service
 
-# スチE�Eタス確誁E
+# ステータス確認
 sudo systemctl status shipos-audio.service
 
-# ログ確誁E
+# ログ確認
 journalctl -u shipos-audio -f
 ```
 
 ---
 
-## 10. 動作確認チェチE��リスチE
+## 10. 動作確認チェックリスト
 
-| チE��チE| 操佁E| 期征E��果 |
+| テスト | 操作 | 期待結果 |
 |--------|------|----------|
-| F13 会話 | 押して話す�E離ぁE| 音声認識�E応答�E甁E|
-| F14 ミューチE| 押ぁE| 「独り言ミュートしたよ、E|
-| F15 状慁E| 押ぁE| CPU温度等を読み上げ |
-| F16 航海日誁E| 押ぁE| 日誌記録�E�読み上げ |
-| F17 緊急停止 | 押ぁE| 「緊急停止するね」�EAI停止 |
+| F13 会話 | 押して話す→離す | 音声認識→応答再生 |
+| F14 ミュート | 押す | 「独り言ミュートしたよ」 |
+| F15 状態 | 押す | CPU温度等を読み上げ |
+| F16 航海日誌 | 押す | 日誌記録＋読み上げ |
+| F17 緊急停止 | 押す | 「緊急停止するね」→AI停止 |
 | ノブ | 回す | 音量変化 |
-| 独り言 | 7-25刁E��E�� | 小音量で独り言 |
+| 独り言 | 7-25分待つ | 小音量で独り言 |
 
 ---
 
-## 11. トラブルシューチE
+## 11. トラブルシュート
 
-**チE��イス番号が変わめE**
-ↁE`/dev/input/by-id/` のシンボリチE��リンクを使用
+**デバイス番号が変わる:**
+→ `/dev/input/by-id/` のシンボリックリンクを使用
 
 **権限エラー (Permission denied):**
-ↁE`sudo usermod -aG input pi && sudo reboot`
+→ `sudo usermod -aG input pi && sudo reboot`
 
-**PipeWire/ALSA刁E��替ぁE**
-ↁE`wpctl status` で確認、`wpctl set-volume` で音量制御
+**PipeWire/ALSA切り替え:**
+→ `wpctl status` で確認、`wpctl set-volume` で音量制御
 
 **無音:**
-ↁE`aplay -l` で出力�E確認、`wpctl set-default` でシンク設宁E
+→ `aplay -l` で出力先確認、`wpctl set-default` でシンク設定
 
-**whisper.cppが遅ぁE**
-ↁEtinyモチE��に変更、スレチE��数を調整 (`threads: 2`)
+**whisper.cppが遅い:**
+→ tinyモデルに変更、スレッド数を調整 (`threads: 2`)
 
 **Piperエラー:**
-ↁEモチE��ファイルの存在確認、`chmod +x /home/pi/piper/piper`
+→ モデルファイルの存在確認、`chmod +x /home/pi/piper/piper`
 
 ---
 
-## 12. CPU負荷対筁E
+## 12. CPU負荷対策
 
-- whisper.cppはtinyモチE��推奨�E�Easeより2倍速い�E�E
-- Piperは軽量！E00ms以冁E��合�E�E�E
-- 独り言間隔を庁E��る！Eonfig.yamlの `monologue.min_interval_min`�E�E
-- 録音は16kHz mono�E�最小帯域！E
+- whisper.cppはtinyモデル推奨（baseより2倍速い）
+- Piperは軽量（100ms以内で合成）
+- 独り言間隔を広げる（config.yamlの `monologue.min_interval_min`）
+- 録音は16kHz mono（最小帯域）

@@ -1,116 +1,116 @@
-# ホットフィチE��ス v2.1
+# ホットフィックス v2.1
 
-## 更新日: 2026年2朁E3日
+## 更新日: 2026年2月23日
 
-## 修正冁E��
+## 修正内容
 
-### 問顁E シスチE��起動通知と実行ログ#1が無限ループで送信されめE
+### 問題: システム起動通知と実行ログ#1が無限ループで送信される
 
-**痁E��**:
-- Discordに「シスチE��起動」と「実行ログ #1」が延、E��送信されめE
-- LINEにも同様�E通知が繰り返し送信されめE
+**症状**:
+- Discordに「システム起動」と「実行ログ #1」が延々と送信される
+- LINEにも同様の通知が繰り返し送信される
 
 **原因**:
 
-1. **line_bot.pyのチE��トコードが実行されてぁE��**
-   - systemdサービスで`python3 line_bot.py`を実行すると、`if __name__ == "__main__"`ブロチE��が実行される
-   - こ�EブロチE��で起動通知と実行ログ#1を送信してから終亁E
-   - systemdの`Restart=always`設定により、終亁E��すぐに再起勁E
-   - 結果として無限ループが発甁E
+1. **line_bot.pyのテストコードが実行されていた**
+   - systemdサービスで`python3 line_bot.py`を実行すると、`if __name__ == "__main__"`ブロックが実行される
+   - このブロックで起動通知と実行ログ#1を送信してから終了
+   - systemdの`Restart=always`設定により、終了後すぐに再起動
+   - 結果として無限ループが発生
 
-2. **check_line_commandsが重褁E��び出しされてぁE��**
-   - `run_iteration_with_monitoring`冁E��E59行目�E�E
-   - `run`メソチE��冁E��E96行目�E�E
-   - 両方で呼び出されてぁE��ため、E��褁E��ェチE��が発甁E
+2. **check_line_commandsが重複呼び出しされていた**
+   - `run_iteration_with_monitoring`内（159行目）
+   - `run`メソッド内（296行目）
+   - 両方で呼び出されていたため、重複チェックが発生
 
-3. **起動通知の重褁E��止機�EがなかっぁE*
-   - systemdサービスが�E起動されるた�Eに起動通知が送信されめE
-   - 短時間に褁E��回起動通知が送信される可能性
+3. **起動通知の重複防止機能がなかった**
+   - systemdサービスが再起動されるたびに起動通知が送信される
+   - 短時間に複数回起動通知が送信される可能性
 
-**修正冁E��**:
+**修正内容**:
 
-### 1. line_bot.pyのチE��トコードをWebhookサーバ�E起動に変更
+### 1. line_bot.pyのテストコードをWebhookサーバー起動に変更
 
-**修正剁E*:
+**修正前**:
 ```python
-# チE��ト用
+# テスト用
 if __name__ == "__main__":
     bot = LINEBot()
     
-    # チE��ト送信
+    # テスト送信
     print("起動通知を送信...")
     bot.send_startup_notification()
     
     print("実行ログを送信...")
     bot.send_execution_log(
         iteration=1,
-        goal="シスチE��の状態確誁E,
+        goal="システムの状態確認",
         commands=["ls -la", "df -h"],
         results=[{"success": True}, {"success": True}]
     )
     
-    print("チE��ト完亁E)
+    print("テスト完了")
 ```
 
-**修正征E*:
+**修正後**:
 ```python
-# Webhookサーバ�E起勁E
+# Webhookサーバー起動
 if __name__ == "__main__":
-    print("LINE Bot Webhookサーバ�Eを起動しまぁE..")
-    print("ポ�EチE 5000")
+    print("LINE Bot Webhookサーバーを起動します...")
+    print("ポート: 5000")
     print("Ctrl+Cで停止")
     
-    # 環墁E��数から認証惁E��を取征E
+    # 環境変数から認証情報を取得
     bot = LINEBot()
     
-    # Webhookサーバ�E起勁E
+    # Webhookサーバー起動
     bot.run_webhook_server(host="0.0.0.0", port=5000)
 ```
 
 **変更ファイル**: `src/line_bot.py`
 
-### 2. check_line_commandsの重褁E��び出しを削除
+### 2. check_line_commandsの重複呼び出しを削除
 
-**修正剁E*:
+**修正前**:
 ```python
 while self.running:
     try:
-        # LINEコマンドチェチE��
+        # LINEコマンドチェック
         self.check_line_commands()
         
-        # イチE��ーション実衁E
+        # イテレーション実行
         self.run_iteration_with_monitoring()
 ```
 
-**修正征E*:
+**修正後**:
 ```python
 while self.running:
     try:
-        # イチE��ーション実行！EINEコマンドチェチE��も含む�E�E
+        # イテレーション実行（LINEコマンドチェックも含む）
         self.run_iteration_with_monitoring()
 ```
 
 **変更ファイル**: `src/main.py`
 
-### 3. 起動通知の重褁E��止機�Eを追加
+### 3. 起動通知の重複防止機能を追加
 
 **新規ファイル**: `src/startup_flag.py`
 
-起動フラグを管琁E��るクラスを追加�E�E
-- 最後�E起動通知送信時刻を記録
-- 5刁E��冁E��再度起動通知が送信されなぁE��ぁE��する
-- systemdサービスの再起動時にも重褁E��知を防止
+起動フラグを管理するクラスを追加：
+- 最後の起動通知送信時刻を記録
+- 5分以内に再度起動通知が送信されないようにする
+- systemdサービスの再起動時にも重複通知を防止
 
 **変更ファイル**: `src/main.py`
 
 ```python
 def send_startup_notifications(self):
-    """起動通知を送信�E�重褁E��止付き�E�E""
-    # 起動フラグチェチE��
+    """起動通知を送信（重複防止付き）"""
+    # 起動フラグチェック
     startup_flag = StartupFlag("/home/pi/BCNOFNe_v2/.startup_flag")
     
     if not startup_flag.should_send_startup_notification(cooldown_minutes=5):
-        print("起動通知は最迁E刁E��冁E��送信済みです。スキチE�Eします、E)
+        print("起動通知は最近5分以内に送信済みです。スキップします。")
         return
     
     print("起動通知を送信中...")
@@ -127,115 +127,115 @@ def send_startup_notifications(self):
     self.line.send_message(summary)
 ```
 
-## アチE�Eグレード方況E
+## アップグレード方法
 
-### 既存シスチE��からのアチE�EグレーチE
+### 既存システムからのアップグレード
 
 ```bash
-# 既存シスチE��を停止
+# 既存システムを停止
 sudo systemctl stop autonomous-ai.service
 sudo systemctl stop line-bot.service
 
-# ファイルをバチE��アチE�E
+# ファイルをバックアップ
 cp -r /home/pi/BCNOFNe_v2 /home/pi/BCNOFNe_v2.backup
 
-# 新しいファイルで上書ぁE
+# 新しいファイルで上書き
 cd /home/pi
 unzip autonomous_ai_system_v2_1_fixed.zip
 cd BCNOFNe_v2
 
-# .envファイルをコピ�E�E�既存�E設定を維持E��E
+# .envファイルをコピー（既存の設定を維持）
 cp /home/pi/BCNOFNe_v2/.env .env
 
-# シスチE��を�E起勁E
+# システムを再起動
 sudo systemctl daemon-reload
 sudo systemctl start autonomous-ai.service
 sudo systemctl start line-bot.service
 ```
 
-## 動作確誁E
+## 動作確認
 
-### 1. LINE Botサーバ�Eが正常に起動してぁE��か確誁E
+### 1. LINE Botサーバーが正常に起動しているか確認
 
 ```bash
 sudo systemctl status line-bot.service
 ```
 
-以下�Eようなログが表示されれ�E成功�E�E
+以下のようなログが表示されれば成功：
 ```
-◁Eline-bot.service - LINE Bot Webhook Server
+● line-bot.service - LINE Bot Webhook Server
    Active: active (running)
    ...
-   LINE Bot Webhookサーバ�Eを起動しまぁE..
-   ポ�EチE 5000
+   LINE Bot Webhookサーバーを起動します...
+   ポート: 5000
    * Running on all addresses (0.0.0.0)
    * Running on http://127.0.0.1:5000
 ```
 
-### 2. 起動通知ぁE回だけ送信されることを確誁E
+### 2. 起動通知が1回だけ送信されることを確認
 
-Discordの`#ai-notifications`チャンネルで、起動通知ぁE回だけ送信されることを確認、E
+Discordの`#ai-notifications`チャンネルで、起動通知が1回だけ送信されることを確認。
 
-### 3. 実行ログが正常に送信されることを確誁E
+### 3. 実行ログが正常に送信されることを確認
 
-10回に1回、実行ログが送信されることを確認（イチE��ーション #10, #20, #30...�E�、E
+10回に1回、実行ログが送信されることを確認（イテレーション #10, #20, #30...）。
 
-### 4. LINEで目標設定が動作することを確誁E
+### 4. LINEで目標設定が動作することを確認
 
-LINEで以下�EメチE��ージを送信�E�E
+LINEで以下のメッセージを送信：
 ```
 ラズパイのCPU温度を確認して
 ```
 
-数秒後に以下�E返信が来ることを確認！E
+数秒後に以下の返信が来ることを確認：
 ```
-✁E目標を設定しました:
+✅ 目標を設定しました:
 ラズパイのCPU温度を確認して
 ```
 
-## トラブルシューチE��ング
+## トラブルシューティング
 
-### LINE Botサーバ�Eが起動しなぁE��吁E
+### LINE Botサーバーが起動しない場合
 
 ```bash
-# ログを確誁E
+# ログを確認
 sudo journalctl -u line-bot.service -n 50
 
-# 手動で起動してエラーを確誁E
+# 手動で起動してエラーを確認
 cd /home/pi/BCNOFNe_v2
 source venv/bin/activate
 python3 src/line_bot.py
 ```
 
-### 起動通知が送信されなぁE��吁E
+### 起動通知が送信されない場合
 
 ```bash
 # 起動フラグファイルを削除
 rm /home/pi/BCNOFNe_v2/.startup_flag
 
-# シスチE��を�E起勁E
+# システムを再起動
 sudo systemctl restart autonomous-ai.service
 ```
 
-### 実行ログが送信されなぁE��吁E
+### 実行ログが送信されない場合
 
 ```bash
-# メインシスチE��のログを確誁E
+# メインシステムのログを確認
 sudo journalctl -u autonomous-ai.service -n 100
 ```
 
 ## 変更ファイル一覧
 
-- `src/line_bot.py`: チE��トコードをWebhookサーバ�E起動に変更
-- `src/main.py`: check_line_commandsの重褁E��び出しを削除、起動フラグチェチE��を追加
-- `src/startup_flag.py`: 起動フラグ管琁E��ラスを新規追加
+- `src/line_bot.py`: テストコードをWebhookサーバー起動に変更
+- `src/main.py`: check_line_commandsの重複呼び出しを削除、起動フラグチェックを追加
+- `src/startup_flag.py`: 起動フラグ管理クラスを新規追加
 
-## 既知の問顁E
+## 既知の問題
 
-なぁE
+なし
 
-## 次回アチE�EチE�Eト予宁E
+## 次回アップデート予定
 
-- LINE Bot SDK v3への移衁E
-- Tailscale + Caddyによる固定URL対忁E
-- より詳細な実行ログ�E�コマンド�E力�E一部を含める�E�E
+- LINE Bot SDK v3への移行
+- Tailscale + Caddyによる固定URL対応
+- より詳細な実行ログ（コマンド出力の一部を含める）

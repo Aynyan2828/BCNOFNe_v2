@@ -1,26 +1,26 @@
 # BCNOFNe Release Procedure
 
-BCNOFNe シスチE��のバ�Eジョン管琁E��リリース手頁E��つぁE��説明します、E
-本プロジェクト�E [Semantic Versioning (SemVer)](https://semver.org/spec/v2.0.0.html) を採用してぁE��す、E
+BCNOFNe システムのバージョン管理とリリース手順について説明します。
+本プロジェクトは [Semantic Versioning (SemVer)](https://semver.org/spec/v2.0.0.html) を採用しています。
 
-## バ�Eジョン番号のルール
+## バージョン番号のルール
 
-バ�Eジョンは `MAJOR.MINOR.PATCH` の形式で管琁E��ます、E
+バージョンは `MAJOR.MINOR.PATCH` の形式で管理します。
 
-1.  **MAJOR**: 互換性のなぁE��幁E��変更、アーキチE��チャの刷新
-2.  **MINOR**: 後方互換性のある機�E追加�E�新しいコマンド、新しいセンサー対応など�E�E
+1.  **MAJOR**: 互換性のない大幅な変更、アーキテクチャの刷新
+2.  **MINOR**: 後方互換性のある機能追加（新しいコマンド、新しいセンサー対応など）
 3.  **PATCH**: 後方互換性のあるバグ修正、文言の修正、ドキュメント更新
 
 ## リリースフロー
 
-新しいバ�Eジョンをリリースする際�E、以下�E手頁E��手動また�Eスクリプトで行います、E
+新しいバージョンをリリースする際は、以下の手順を手動またはスクリプトで行います。
 
-### 1. バ�Eジョンの決宁E
-現在の `VERSION` ファイルを確認し、次のバ�Eジョン番号を決定します、E
+### 1. バージョンの決定
+現在の `VERSION` ファイルを確認し、次のバージョン番号を決定します。
 
 ### 2. ファイルの更新
--   `VERSION` ファイルの書き換え（侁E `1.0.1`�E�E
--   `CHANGELOG.md` に変更冁E��を追記！EKeep a Changelog` 形式！E
+-   `VERSION` ファイルの書き換え（例: `1.0.1`）
+-   `CHANGELOG.md` に変更内容を追記（`Keep a Changelog` 形式）
 
 ### 3. コミットとタグ付け
 ```bash
@@ -39,11 +39,11 @@ git push origin --tags
 
 ## 自動リリーススクリプト (`scripts/release.sh`)
 
-以下�Eスクリプトを使用して、手頁E、Eを�E動化できます、E
+以下のスクリプトを使用して、手順2〜4を自動化できます。
 
 ```bash
-# 使用侁E
+# 使用例
 ./scripts/release.sh 1.0.1
 ```
 
-※スクリプトは `scripts/release.sh` に配置されてぁE��す。実行権限が忁E��でぁE(`chmod +x scripts/release.sh`)、E
+※スクリプトは `scripts/release.sh` に配置されています。実行権限が必要です (`chmod +x scripts/release.sh`)。

@@ -1,95 +1,95 @@
-# リリースノ�EチEv2.3 - LINE制御機�E追加
+# リリースノート v2.3 - LINE制御機能追加
 
-**リリース日**: 2026年2朁E3日  
-**バ�Eジョン**: v2.3 (LINE Control Update)
+**リリース日**: 2026年2月23日  
+**バージョン**: v2.3 (LINE Control Update)
 
 ---
 
-## 🎯 主な新機�E
+## 🎯 主な新機能
 
 ### LINEからAIエージェントを制御
 
-LINEから以下�EコマンドでAIエージェントを停止・再開できるようになりました、E
+LINEから以下のコマンドでAIエージェントを停止・再開できるようになりました。
 
-| コマンチE| 動佁E| 返信侁E|
+| コマンド | 動作 | 返信例 |
 |---------|------|--------|
-| `停止`, `ストップ`, `stop` | AIエージェントを停止 | ⏹�E�EAIエージェントを停止しました |
-| `再開`, `起動`, `start` | AIエージェントを起勁E| 🚀 AIエージェントを起動しました |
-| `状態`, `スチE�Eタス`, `status` | 状態を確誁E| ✁EAIエージェンチE 稼働中 |
+| `停止`, `ストップ`, `stop` | AIエージェントを停止 | ⏹️ AIエージェントを停止しました |
+| `再開`, `起動`, `start` | AIエージェントを起動 | 🚀 AIエージェントを起動しました |
+| `状態`, `ステータス`, `status` | 状態を確認 | ✅ AIエージェント: 稼働中 |
 
-**使用侁E*:
-1. LINEで「停止」と送信 ↁEAIエージェントが停止
-2. LINEで「�E開」と送信 ↁEAIエージェントが起勁E
-3. LINEで「状態」と送信 ↁE現在の状態を確誁E
+**使用例**:
+1. LINEで「停止」と送信 → AIエージェントが停止
+2. LINEで「再開」と送信 → AIエージェントが起動
+3. LINEで「状態」と送信 → 現在の状態を確認
 
 ---
 
 ## 🔧 技術的な変更
 
-### 1. LINE Botサーバ�Eの独立化
+### 1. LINE Botサーバーの独立化
 
-**変更剁E*:
-- AIエージェントとLINE Botが同じ�Eロセスで動佁E
+**変更前**:
+- AIエージェントとLINE Botが同じプロセスで動作
 - AIを停止するとLINE Botも停止
 
-**変更征E*:
-- LINE Botサーバ�Eが独立したsystemdサービスとして常時稼僁E
-- AIエージェント�Eみ停止・起動可能
-- LINEからのコマンドをぁE��でも受信可能
+**変更後**:
+- LINE Botサーバーが独立したsystemdサービスとして常時稼働
+- AIエージェントのみ停止・起動可能
+- LINEからのコマンドをいつでも受信可能
 
-### 2. sudoers設定�E追加
+### 2. sudoers設定の追加
 
-piユーザーがパスワードなしで`systemctl`コマンドを実行できるようになりました、E
+piユーザーがパスワードなしで`systemctl`コマンドを実行できるようになりました。
 
-**許可されたコマンチE*:
+**許可されたコマンド**:
 - `sudo systemctl start autonomous-ai.service`
 - `sudo systemctl stop autonomous-ai.service`
 - `sudo systemctl restart autonomous-ai.service`
 - `sudo systemctl status autonomous-ai.service`
 
-**セキュリチE��**:
-- `autonomous-ai.service`の操作�Eみ許可
-- 他�Eサービスや`sudo su`などは許可してぁE��せん
+**セキュリティ**:
+- `autonomous-ai.service`の操作のみ許可
+- 他のサービスや`sudo su`などは許可していません
 
-### 3. line_bot.pyの機�E追加
+### 3. line_bot.pyの機能追加
 
-**追加されたメソチE��**:
+**追加されたメソッド**:
 - `_stop_ai_service()`: AIエージェントを停止
-- `_start_ai_service()`: AIエージェントを起勁E
-- `_check_ai_service_status()`: 状態を確誁E
+- `_start_ai_service()`: AIエージェントを起動
+- `_check_ai_service_status()`: 状態を確認
 
-**変更されたメソチE��**:
-- `handle_message()`: 特別なコマンドを処琁E
+**変更されたメソッド**:
+- `handle_message()`: 特別なコマンドを処理
 
 ---
 
 ## 📦 新規ファイル
 
-| ファイル | 説昁E|
+| ファイル | 説明 |
 |---------|------|
 | `systemd/autonomous-ai-sudoers` | sudoers設定ファイル |
-| `docs/LINE_CONTROL_SETUP.md` | LINE制御機�EのセチE��アチE�EガイチE|
-| `RELEASE_NOTES_V2_3.md` | こ�Eリリースノ�EチE|
+| `docs/LINE_CONTROL_SETUP.md` | LINE制御機能のセットアップガイド |
+| `RELEASE_NOTES_V2_3.md` | このリリースノート |
 
 ---
 
-## 🚀 アチE�Eグレード方況E
+## 🚀 アップグレード方法
 
-### 既存シスチE��からのアチE�EグレーチE
+### 既存システムからのアップグレード
 
 ```bash
-# シスチE��を停止
+# システムを停止
 sudo systemctl stop autonomous-ai.service
 sudo systemctl stop line-bot.service
 
-# 新しいファイルで上書ぁE
+# 新しいファイルで上書き
 cd /home/pi
 unzip -o autonomous_ai_system_v2_3_line_control.zip
 
-# .envファイルを維持E
+# .envファイルを維持
 cp /home/pi/BCNOFNe_v2/.env /home/pi/BCNOFNe_v2/.env
 
-# sudoers設定をインスト�Eル
+# sudoers設定をインストール
 sudo cp /home/pi/BCNOFNe_v2/systemd/autonomous-ai-sudoers /etc/sudoers.d/autonomous-ai
 sudo chmod 0440 /etc/sudoers.d/autonomous-ai
 sudo visudo -c -f /etc/sudoers.d/autonomous-ai
@@ -98,98 +98,98 @@ sudo visudo -c -f /etc/sudoers.d/autonomous-ai
 sudo cp /home/pi/BCNOFNe_v2/systemd/*.service /etc/systemd/system/
 sudo systemctl daemon-reload
 
-# サービスを起勁E
+# サービスを起動
 sudo systemctl start line-bot.service
 sudo systemctl start autonomous-ai.service
 
-# 状態確誁E
+# 状態確認
 sudo systemctl status line-bot.service
 sudo systemctl status autonomous-ai.service
 ```
 
-### 新規インスト�Eル
+### 新規インストール
 
-`docs/LINE_CONTROL_SETUP.md`を参照してください、E
+`docs/LINE_CONTROL_SETUP.md`を参照してください。
 
 ---
 
-## ✁E動作確誁E
+## ✅ 動作確認
 
-### 1. 状態確誁E
+### 1. 状態確認
 
 LINEで「状態」と送信:
 
-**期征E��れる返信**:
+**期待される返信**:
 ```
-✁EAIエージェンチE 稼働中
+✅ AIエージェント: 稼働中
 
-停止するには「停止」と送信してください、E
+停止するには「停止」と送信してください。
 ```
 
-### 2. 停止チE��チE
+### 2. 停止テスト
 
 LINEで「停止」と送信:
 
-**期征E��れる返信**:
+**期待される返信**:
 ```
-⏹�E�EAIエージェントを停止しました
+⏹️ AIエージェントを停止しました
 
-再開するには「�E開」と送信してください、E
+再開するには「再開」と送信してください。
 ```
 
-Discordで停止通知が送信されることを確認、E
+Discordで停止通知が送信されることを確認。
 
-### 3. 再開チE��チE
+### 3. 再開テスト
 
-LINEで「�E開」と送信:
+LINEで「再開」と送信:
 
-**期征E��れる返信**:
+**期待される返信**:
 ```
 🚀 AIエージェントを起動しました
 
-数秒後に動作を開始します、E
+数秒後に動作を開始します。
 ```
 
-Discordで起動通知が送信されることを確認、E
+Discordで起動通知が送信されることを確認。
 
 ---
 
 ## 🐛 修正されたバグ
 
-- **v2.2**: LINEで「停止」と送信しても、目標として設定されるだけで停止しなかっぁE
-- **v2.1**: シスチE��起動通知が無限ループで送信されめE
-- **v2.0**: LINEコマンド読み取りエラー�E�Esonモジュール未インポ�Eト！E
+- **v2.2**: LINEで「停止」と送信しても、目標として設定されるだけで停止しなかった
+- **v2.1**: システム起動通知が無限ループで送信される
+- **v2.0**: LINEコマンド読み取りエラー（jsonモジュール未インポート）
 
 ---
 
-## 📚 ドキュメンチE
+## 📚 ドキュメント
 
-- [LINE制御機�EセチE��アチE�Eガイド](docs/LINE_CONTROL_SETUP.md)
-- [LINE BotセチE��アチE�Eガイド](docs/LINE_BOT_SETUP.md)
-- [インスト�Eルガイド](INSTALL_GUIDE.md)
+- [LINE制御機能セットアップガイド](docs/LINE_CONTROL_SETUP.md)
+- [LINE Botセットアップガイド](docs/LINE_BOT_SETUP.md)
+- [インストールガイド](INSTALL_GUIDE.md)
 - [ユーザーマニュアル](USER_MANUAL.md)
 
 ---
 
-## 🔮 今後�E予宁E
+## 🔮 今後の予定
 
-- [ ] Discord Botによる制御機�E�E�ユーザーリクエストにより中止�E�E
-- [ ] 褁E��ユーザー対忁E
-- [ ] WebhookのセキュリチE��強匁E
-- [ ] スケジュール実行機�E
+- [ ] Discord Botによる制御機能（ユーザーリクエストにより中止）
+- [ ] 複数ユーザー対応
+- [ ] Webhookのセキュリティ強化
+- [ ] スケジュール実行機能
 
 ---
 
-## 🙏 謝辁E
+## 🙏 謝辞
 
-こ�EアチE�EチE�Eト�E、ユーザーからのフィードバチE��に基づぁE��実裁E��れました。ありがとぁE��ざいます！E
+このアップデートは、ユーザーからのフィードバックに基づいて実装されました。ありがとうございます！
 
 ---
 
 ## 📝 変更履歴
 
-- **v2.3**: LINE制御機�E追加
+- **v2.3**: LINE制御機能追加
 - **v2.2**: LINEコマンド読み取りエラー修正
 - **v2.1**: 無限ループ問題修正
-- **v2.0**: LINE Bot自動起動、Discord通知詳細匁E
+- **v2.0**: LINE Bot自動起動、Discord通知詳細化
 - **v1.0**: 初回リリース

@@ -1,28 +1,28 @@
-# ホットフィチE��ス v2.2
+# ホットフィックス v2.2
 
-## 更新日: 2026年2朁E3日
+## 更新日: 2026年2月23日
 
-## 修正冁E��
+## 修正内容
 
-### 問顁E LINEコマンド読み取りエラー「name 'json' is not defined、E
+### 問題: LINEコマンド読み取りエラー「name 'json' is not defined」
 
-**痁E��**:
-- ログに繰り返し以下�Eエラーが表示される！E
+**症状**:
+- ログに繰り返し以下のエラーが表示される：
   ```
   [ERROR] LINEコマンド読み取りエラー: name 'json' is not defined
   ```
-- LINEから送信したコマンドが読み取れなぁE
-- AIが新しい目標を受け取れなぁE
+- LINEから送信したコマンドが読み取れない
+- AIが新しい目標を受け取れない
 
 **原因**:
-- `main.py`の`check_line_commands`メソチE��で`json`モジュールを使用してぁE��が、インポ�EトされてぁE��ぁE
-- v2.1で`check_line_commands`メソチE��を追加した際に、`json`モジュールのインポ�Eトを忘れてぁE��
+- `main.py`の`check_line_commands`メソッドで`json`モジュールを使用しているが、インポートされていない
+- v2.1で`check_line_commands`メソッドを追加した際に、`json`モジュールのインポートを忘れていた
 
-**修正冁E��**:
+**修正内容**:
 
-### main.pyにjsonモジュールのインポ�Eトを追加
+### main.pyにjsonモジュールのインポートを追加
 
-**修正剁E*:
+**修正前**:
 ```python
 import os
 import sys
@@ -32,7 +32,7 @@ from datetime import datetime
 from typing import Optional
 ```
 
-**修正征E*:
+**修正後**:
 ```python
 import os
 import sys
@@ -47,108 +47,108 @@ from typing import Optional
 
 ---
 
-## アチE�Eグレード方況E
+## アップグレード方法
 
-### 既存シスチE��からのアチE�EグレーチE
+### 既存システムからのアップグレード
 
 ```bash
-# 既存シスチE��を停止
+# 既存システムを停止
 sudo systemctl stop autonomous-ai.service
 
-# ファイルをバチE��アチE�E
+# ファイルをバックアップ
 cp -r /home/pi/BCNOFNe_v2 /home/pi/BCNOFNe_v2.backup
 
-# 新しいファイルで上書ぁE
+# 新しいファイルで上書き
 cd /home/pi
 unzip autonomous_ai_system_v2_2_json_fix.zip
 cd BCNOFNe_v2
 
-# .envファイルをコピ�E�E�既存�E設定を維持E��E
+# .envファイルをコピー（既存の設定を維持）
 cp /home/pi/BCNOFNe_v2/.env .env
 
-# シスチE��を�E起勁E
+# システムを再起動
 sudo systemctl daemon-reload
 sudo systemctl start autonomous-ai.service
 ```
 
 ---
 
-## 動作確誁E
+## 動作確認
 
-### 1. エラーログが消えたことを確誁E
+### 1. エラーログが消えたことを確認
 
 ```bash
 sudo journalctl -u autonomous-ai.service -n 100 -f
 ```
 
-以下�Eエラーが表示されなくなることを確認！E
+以下のエラーが表示されなくなることを確認：
 ```
 [ERROR] LINEコマンド読み取りエラー: name 'json' is not defined
 ```
 
-### 2. LINEで目標設定が動作することを確誁E
+### 2. LINEで目標設定が動作することを確認
 
-LINEで以下�EメチE��ージを送信�E�E
+LINEで以下のメッセージを送信：
 ```
 ラズパイのCPU温度を確認して
 ```
 
-数秒後に以下�E返信が来ることを確認！E
+数秒後に以下の返信が来ることを確認：
 ```
-📝 持E��を受け付けました
+📝 指示を受け付けました
 ```
 
-### 3. Discordで新しい目標が表示されることを確誁E
+### 3. Discordで新しい目標が表示されることを確認
 
-Discordの`#ai-notifications`チャンネルで以下�E通知が来ることを確認！E
+Discordの`#ai-notifications`チャンネルで以下の通知が来ることを確認：
 ```
 📨 LINEから新しい目標を受信:
 ラズパイのCPU温度を確認して
 ```
 
-### 4. AIが新しい目標を実行することを確誁E
+### 4. AIが新しい目標を実行することを確認
 
-数刁E��、Discordで実行ログが送信されることを確認！E
+数分後、Discordで実行ログが送信されることを確認：
 ```
 📊 実行ログ #XX
 
-目樁E ラズパイのCPU温度を確認して
+目標: ラズパイのCPU温度を確認して
 
-🧠 AIの思老E
-vcgencmdコマンドを使用してCPU温度を取得すめE
+🧠 AIの思考:
+vcgencmdコマンドを使用してCPU温度を取得する
 
-実行コマンチE
+実行コマンド:
 ```bash
 vcgencmd measure_temp
 ```
 
 実行結果:
-✁E成功: 1 / ❁E失敁E 0
+✅ 成功: 1 / ❌ 失敗: 0
 ```
 
 ---
 
-## トラブルシューチE��ング
+## トラブルシューティング
 
-### まだエラーが表示される場吁E
+### まだエラーが表示される場合
 
 ```bash
-# PythonのキャチE��ュをクリア
+# Pythonのキャッシュをクリア
 cd /home/pi/BCNOFNe_v2
 find . -type d -name "__pycache__" -exec rm -rf {} +
 find . -type f -name "*.pyc" -delete
 
-# シスチE��を�E起勁E
+# システムを再起動
 sudo systemctl restart autonomous-ai.service
 ```
 
-### LINEコマンドが読み取れなぁE��吁E
+### LINEコマンドが読み取れない場合
 
 ```bash
-# コマンドファイルのパスを確誁E
+# コマンドファイルのパスを確認
 ls -la /home/pi/BCNOFNe_v2/commands/
 
-# コマンドファイルの冁E��を確誁E
+# コマンドファイルの内容を確認
 cat /home/pi/BCNOFNe_v2/commands/user_commands.jsonl
 ```
 
@@ -156,24 +156,24 @@ cat /home/pi/BCNOFNe_v2/commands/user_commands.jsonl
 
 ## 変更ファイル一覧
 
-- `src/main.py`: `json`モジュールのインポ�Eトを追加
+- `src/main.py`: `json`モジュールのインポートを追加
 
 ---
 
-## 既知の問顁E
+## 既知の問題
 
-### 1. AIが存在しなぁE��ァイルを操作しようとする
+### 1. AIが存在しないファイルを操作しようとする
 
-**痁E��**:
+**症状**:
 ```
-head: 'draft_explanation_candidates_20260223_193135.txt' めE読み込み用に開くことが�E来ません: そ�EようなファイルめE��ィレクトリはありません
+head: 'draft_explanation_candidates_20260223_193135.txt' を 読み込み用に開くことが出来ません: そのようなファイルやディレクトリはありません
 ```
 
-**原因**: 古ぁE��標が残ってぁE��
+**原因**: 古い目標が残っている
 
-**対処況E*:
+**対処法**:
 ```bash
-# 目標をリセチE��
+# 目標をリセット
 cd /home/pi/BCNOFNe_v2
 python3 << EOF
 from agent_core import AutonomousAgent
@@ -181,38 +181,38 @@ from memory import MemoryManager
 
 memory = MemoryManager()
 agent = AutonomousAgent(memory)
-agent.current_goal = "シスチE��の状態を確認すめE
+agent.current_goal = "システムの状態を確認する"
 memory.save_state(agent.current_goal)
 EOF
 
-# シスチE��を�E起勁E
+# システムを再起動
 sudo systemctl restart autonomous-ai.service
 ```
 
-### 2. awkコマンドが許可されてぁE��ぁE
+### 2. awkコマンドが許可されていない
 
-**痁E��**:
+**症状**:
 ```
-安�E性チェチE��失敁E 許可されてぁE��ぁE��マンチE awk
+安全性チェック失敗: 許可されていないコマンド: awk
 ```
 
-**原因**: `executor.py`のホワイトリストに`awk`が含まれてぁE��ぁE
+**原因**: `executor.py`のホワイトリストに`awk`が含まれていない
 
-**対処況E*: 次回アチE�EチE�Eトで`awk`, `sed`, `cut`などの基本皁E��チE��スト�E琁E��マンドを許可リストに追加予宁E
+**対処法**: 次回アップデートで`awk`, `sed`, `cut`などの基本的なテキスト処理コマンドを許可リストに追加予定
 
 ---
 
-## 次回アチE�EチE�Eト予宁E
+## 次回アップデート予定
 
 - `executor.py`の許可コマンドリストに`awk`, `sed`, `cut`などを追加
-- 目標リセチE��機�Eの追加
-- LINE Bot SDK v3への移衁E
-- より詳細な実行ログ�E�コマンド�E力�E一部を含める�E�E
+- 目標リセット機能の追加
+- LINE Bot SDK v3への移行
+- より詳細な実行ログ（コマンド出力の一部を含める）
 
 ---
 
 ## v2.0からの変更履歴
 
-- **v2.0**: LINE Bot自動起動、Discord通知詳細化、LINEコマンド受信機�E
-- **v2.1**: 無限ループ問題修正、起動通知重褁E��止
-- **v2.2**: LINEコマンド読み取りエラー修正�E�Esonモジュールインポ�Eト追加�E�E
+- **v2.0**: LINE Bot自動起動、Discord通知詳細化、LINEコマンド受信機能
+- **v2.1**: 無限ループ問題修正、起動通知重複防止
+- **v2.2**: LINEコマンド読み取りエラー修正（jsonモジュールインポート追加）
