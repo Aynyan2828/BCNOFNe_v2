@@ -42,7 +42,8 @@ class LINEBot:
         self,
         channel_access_token: Optional[str] = None,
         channel_secret: Optional[str] = None,
-        target_user_id: Optional[str] = None
+        target_user_id: Optional[str] = None,
+        oled = None
     ):
         """
         初期化
@@ -55,6 +56,7 @@ class LINEBot:
         self.channel_access_token = channel_access_token or os.getenv("LINE_CHANNEL_ACCESS_TOKEN")
         self.channel_secret = channel_secret or os.getenv("LINE_CHANNEL_SECRET")
         self.target_user_id = target_user_id or os.getenv("LINE_TARGET_USER_ID")
+        self.oled = oled
         
         if not self.channel_access_token or not self.channel_secret:
             raise ValueError("LINE認証情報が設定されていません")

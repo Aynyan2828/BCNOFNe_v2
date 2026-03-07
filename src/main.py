@@ -103,11 +103,7 @@ class IntegratedSystem:
             webhook_url=os.getenv("DISCORD_WEBHOOK_URL")
         )
         
-        self.line = LINEBot(
-            channel_access_token=os.getenv("LINE_CHANNEL_ACCESS_TOKEN"),
-            channel_secret=os.getenv("LINE_CHANNEL_SECRET"),
-            target_user_id=os.getenv("LINE_TARGET_USER_ID")
-        )
+        # self.line = LINEBot(...) -> 後でOLEDと一括で初期化
         
         self.storage = StorageManager(
             ssd_path="/home/pi/BCNOFNe_v2",
@@ -154,7 +150,7 @@ class IntegratedSystem:
             except Exception as e:
                 print(f"OLED初期化スキップ: {e}")
         
-        # LINE Botの初期化 (OLEDを渡す)
+        # LINE Botの初期化 (OLEDがある場合は渡す)
         self.line = LINEBot(
             channel_access_token=os.getenv("LINE_CHANNEL_ACCESS_TOKEN"),
             channel_secret=os.getenv("LINE_CHANNEL_SECRET"),
