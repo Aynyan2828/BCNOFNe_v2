@@ -1,4 +1,4 @@
-��#!/usr/bin/env python3
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
 shipOS OLED g~y�]~�0�0g~�g~y�g~s�]~s�]~;S�]~|�]~i� v2.0 �z�0U�b����l�0]~�0�]~�0�0ڏ�0

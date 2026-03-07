@@ -1,4 +1,4 @@
-��#!/usr/bin/env python3
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
 g~w�g~y�]~�0��v����sj�m�:~�s����]~b�g~x�]~e�]~|�]~k�

@@ -1,4 +1,4 @@
-��#!/usr/bin/env python3
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
 AudioManager�0�xym��p���q�7�;S�0]~*��0g~x�]~c�]~|��0�0

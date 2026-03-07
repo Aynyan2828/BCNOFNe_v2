@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
 AudioManager・磯浹螢ｰ邨ｱ蜷医・繝阪・繧ｸ繝｣繝ｼ・・
