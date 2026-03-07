@@ -13,10 +13,13 @@ import sys
 import time
 import signal
 import json
-import threading
 import logging
 from datetime import datetime
 from typing import Optional
+from dotenv import load_dotenv
+
+# 環境変数をロード
+load_dotenv()
 
 from config.paths import DATA_DIR, LOG_DIR, BASE_DIR, ensure_dirs, ENGINE_DATA_DIR, DIARY_DIR, INBOX_FILE, CACHE_DIR
 from version import get_full_version_string

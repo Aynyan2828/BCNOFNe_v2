@@ -9,6 +9,8 @@ services:
     restart: always
     privileged: true
     user: root
+    env_file:
+      - ../.env
     volumes:
       - bcnofne-data:/data
     networks:
@@ -26,6 +28,8 @@ services:
     restart: always
     privileged: true
     user: root
+    env_file:
+      - ../.env
     volumes:
       - bcnofne-data:/data
     devices:
@@ -41,6 +45,8 @@ services:
       dockerfile: docker/Dockerfile
     container_name: bcnofne-gui
     restart: always
+    env_file:
+      - ../.env
     ports:
       - "8501:8501"
     volumes:
@@ -55,6 +61,8 @@ services:
       dockerfile: docker/Dockerfile
     container_name: bcnofne-line
     restart: always
+    env_file:
+      - ../.env
     ports:
       - "5000:5000"
     volumes:
@@ -78,6 +86,8 @@ services:
     restart: always
     privileged: true
     user: root
+    env_file:
+      - ../.env
     volumes:
       - bcnofne-data:/data
       - /var/run/docker.sock:/var/run/docker.sock
