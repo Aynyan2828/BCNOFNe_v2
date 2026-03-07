@@ -24,12 +24,11 @@ from version import get_version
 
 # OLEDDisplayドライバをインポート
 try:
-    import sys
-    sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'hardware'))
-    from oled_display import OLEDDisplay
+    from hardware.oled_display import OLEDDisplay
     OLED_DRIVER_AVAILABLE = True
-except ImportError:
+except ImportError as e:
     OLED_DRIVER_AVAILABLE = False
+    logger.debug(f"OLED import error: {e}")
 
 logger = logging.getLogger(__name__)
 

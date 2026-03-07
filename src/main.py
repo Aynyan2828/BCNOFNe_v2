@@ -318,7 +318,7 @@ class IntegratedSystem:
             except Exception as e:
                 self.agent.log(f"レガシーコマンド読み取りエラー: {e}", "ERROR")
     
-    AUDIO_CMD_FILE = "/tmp/shipos_audio_cmd.json"
+    AUDIO_CMD_FILE = "/data/cache/shipos_audio_cmd.json"
     
     def _send_audio_cmd(self, action: str, params: dict):
         """AudioManagerに音声コマンドを送信（ファイルベースIPC）"""

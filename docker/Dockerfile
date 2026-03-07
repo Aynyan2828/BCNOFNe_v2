@@ -23,7 +23,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # 2. 実行ユーザーの作成 (非root)
 RUN useradd -m -u 1000 pi
 ENV PATH="/home/pi/.local/bin:${PATH}"
-ENV PYTHONPATH="/app/src"
+ENV PYTHONPATH="/app:/app/src"
 
 WORKDIR /app
 
