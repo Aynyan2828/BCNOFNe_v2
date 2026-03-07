@@ -76,10 +76,10 @@ playback:
 
 # 音量設定
 volume:
-  conversation: 0.90
-  monologue: 0.40
-  monologue_night: 0.25    # 22:00〜06:00
-  notification: 0.75
+  conversation: 1.00
+  monologue: 0.80
+  monologue_night: 0.50    # 22:00〜06:00
+  notification: 0.95
   emergency: 1.00
   max_volume: 1.00
   step: 0.05               # ノブ1クリック分

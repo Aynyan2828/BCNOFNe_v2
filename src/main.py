@@ -78,7 +78,7 @@ except ImportError:
     SCHEDULER_AVAILABLE = False
 
 try:
-    from oled_status import OLEDStatus
+    from hardware.oled_fan_controller import OLEDFanController
     OLED_ENABLED = True
 except ImportError:
     OLED_ENABLED = False
@@ -149,8 +149,9 @@ class IntegratedSystem:
         self.oled = None
         if OLED_ENABLED:
             try:
-                self.oled = OLEDStatus()
-                print("OLEDステータス表示を初期化しました")
+                self.oled = OLEDFanController()
+                self.oled.start()
+                print("OLEDFanステータス表示を初期化しました")
             except Exception as e:
                 print(f"OLED初期化スキップ: {e}")
         
